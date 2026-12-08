@@ -1,6 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'child_process';
+import { readdirSync } from 'fs';
+import { resolve } from 'path';
+
+// The user guide (APPINFO.md, APPINFO.<lang>.md) lives in the repo root, one level
+// above frontend/. `npm run dev` may read exactly these files there, nothing else.
+const appHelpFiles = readdirSync(resolve(__dirname, '..'))
+  .filter((name) => /^APPINFO(\.[a-z]{2})?\.md$/i.test(name))
+  .map((name) => resolve(__dirname, '..', name));
 
 function getAppVersion(mode: string): string {
   if (process.env.APP_VERSION) return process.env.APP_VERSION;
@@ -23,6 +31,7 @@ export default defineConfig(({ mode }) => ({
     __APP_VERSION__: JSON.stringify(getAppVersion(mode)),
   },
   server: {
+    fs: { allow: [__dirname, ...appHelpFiles] },
     proxy: {
       '/api': 'http://localhost:3001',
       '/dev': 'http://localhost:3001',

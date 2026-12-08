@@ -13,6 +13,9 @@ WORKDIR /app
 COPY frontend/package*.json ./frontend/
 RUN cd frontend && npm ci
 COPY frontend/ ./frontend/
+# User guide for the kernel help dialog (APPINFO.md, APPINFO.<lang>.md). README.md keeps
+# the wildcard from matching nothing, which would abort the build.
+COPY README.md APPINFO*.md ./
 # Vite übernimmt das Bundling (tsc-Typecheck im Docker-Build übersprungen — siehe frontend/Dockerfile).
 RUN cd frontend && npx vite build
 

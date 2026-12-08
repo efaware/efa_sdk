@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.24.0
+efa-app-template-version: 1.25.0
 
 ## What this is
 
@@ -1669,18 +1669,46 @@ Sonst erscheint das Zahnrad-Symbol in der efa-one-Kopfzeile für alle User – f
 
 ### CONVERGE_DECLARE_APP_INFO – App-Info für das Kernel-Hilfe-Icon
 
-Der Kernel-Header enthält ein Fragezeichen-Icon, das ein kleines Info-Modal mit **App-Name** und **aktueller Version** öffnet. Damit die Info der eingebetteten App (statt des Kernel-Fallbacks) angezeigt wird, ruft die App beim Start **`registerAppInfo`** auf.
+Der Kernel-Header enthält ein Fragezeichen-Icon, das den Hilfe-Dialog mit **App-Name**, **aktueller Version** und der **Anleitung der App** öffnet. Damit die Info der eingebetteten App (statt des Kernel-Fallbacks) angezeigt wird, ruft die App beim Start **`registerAppInfo`** auf.
 
 ```ts
 import { registerAppInfo } from '@efa-one/sdk/frontend/ipc';
+
+// Anleitung aus dem Repo-Root ins Bundle (leer, wenn es keine Datei gibt).
+const APP_HELP = import.meta.glob<string>('../../APPINFO*.md', { query: '?raw', import: 'default', eager: true });
 
 // registerAppInfo re-deklariert bei JEDEM CONVERGE_AUTH und taggt die Info mit
 // dem serviceKey, den der Kernel sendet. Rückgabe = Unsubscribe (Cleanup).
 useEffect(() => registerAppInfo({
   appName: 'My App',
   version: __APP_VERSION__,
+  help: APP_HELP,
 }), []);
 ```
+
+### Anleitung der App: `APPINFO.md` (Pflicht, ab Template 1.25.0 / SDK 2.1.0)
+
+`APPINFO.md` im Repo-Root ist die **Bedienungsanleitung für die Anwender** der App. Der
+Kernel zeigt sie im Hilfe-Dialog als Markdown, Anwender können sie dort als Textdatei
+exportieren. Sie ist **nicht** die README: die README beschreibt das Repo für Entwickler
+und Betreiber (Aufbau, APIs, Berechtigungsobjekte, Ausliefern), `APPINFO.md` erklärt,
+wofür die App da ist und wie man sie bedient.
+
+- **Dateien:** `APPINFO.md` ist Deutsch und die Vorgabe. Weitere Sprachen als
+  `APPINFO.<sprache>.md` (`APPINFO.en.md`), wenn die App die Sprache anbietet (Intake
+  Frage 9). Der Kernel zeigt die Sprache des Benutzers, sonst Deutsch.
+- **Inhalt:** Wofür ist die App, erste Schritte, die Funktionen aus Sicht der Anwender,
+  Einstellungen hinter dem Zahnrad (für Administratoren), häufige Fragen. Keine Technik,
+  keine Pfade, keine Service-Keys, keine Entwicklerhinweise. Markdown ohne HTML (der
+  Kernel rendert kein HTML), Bilder gehen nicht.
+- **Pflege:** Jede Änderung, die Anwender sehen (neue Seite, neuer Button, geändertes
+  Verhalten), zieht `APPINFO.md` im selben PR nach, wie die README.
+- **Größe:** höchstens 64 KB je Sprache. Eine größere Sprache lässt das SDK mit einer Warnung in der Konsole weg.
+- **Technik (liefert das Template):** `import.meta.glob` in `App.tsx` liest die Dateien
+  beim Build ein, `server.fs.allow` in `frontend/vite.config.ts` gibt für `npm run dev` genau
+  diese Dateien frei (neue Sprachdatei: Dev-Server neu starten), und `frontend/Dockerfile` bzw. `Dockerfile.single` kopieren sie mit
+  `COPY README.md APPINFO*.md ./` in den Build. Fehlt die Datei, bleibt der Dialog ohne
+  Anleitung, der Build bricht nicht ab.
 
 > **Warum nicht `sendDeclareAppInfo`?** Der alte Helper feuert **einmalig** beim Mount
 > und trägt **keinen** `serviceKey`. Da alle Apps dieselbe Origin teilen und der Kernel
