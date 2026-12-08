@@ -1706,7 +1706,7 @@ wofür die App da ist und wie man sie bedient.
 - **Größe:** höchstens 64 KB je Sprache. Eine größere Sprache lässt das SDK mit einer Warnung in der Konsole weg.
 - **Technik (liefert das Template):** `import.meta.glob` in `App.tsx` liest die Dateien
   beim Build ein, `server.fs.allow` in `frontend/vite.config.ts` gibt für `npm run dev` genau
-  diese Dateien frei (neue Sprachdatei: Dev-Server neu starten), und `frontend/Dockerfile` bzw. `Dockerfile.single` kopieren sie mit
+  alle möglichen Namen dieser Dateien frei (auch später angelegte), und `frontend/Dockerfile` bzw. `Dockerfile.single` kopieren sie mit
   `COPY README.md APPINFO*.md ./` in den Build. Fehlt die Datei, bleibt der Dialog ohne
   Anleitung, der Build bricht nicht ab.
 

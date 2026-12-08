@@ -10,7 +10,7 @@ All notable changes to this template will be documented here.
 
 ### Upgrade für bestehende Apps
 
-`@efa-one/sdk` auf ≥ 2.1.0 heben. In `frontend/src/App.tsx` `const APP_HELP = import.meta.glob<string>('../../APPINFO*.md', { query: '?raw', import: 'default', eager: true });` ergänzen und `help: APP_HELP` an `registerAppInfo` übergeben. In `frontend/vite.config.ts` die Freigabe `server.fs.allow` aus der Vorlage übernehmen (Frontend-Ordner plus die `APPINFO*.md`-Dateien im Repo-Root). Im Frontend-Dockerfile bzw. `Dockerfile.single` nach `COPY frontend/ ./frontend/` die Zeile `COPY README.md APPINFO*.md ./` einfügen. Dann `APPINFO.md` schreiben (Aufbau wie in der Vorlage). Ein älterer Kernel ignoriert die Anleitung, eine Reihenfolge beim Ausrollen gibt es nicht.
+`@efa-one/sdk` auf ≥ 2.1.0 heben. In `frontend/src/App.tsx` `const APP_HELP = import.meta.glob<string>('../../APPINFO*.md', { query: '?raw', import: 'default', eager: true });` ergänzen und `help: APP_HELP` an `registerAppInfo` übergeben. In `frontend/vite.config.ts` die Freigabe `server.fs.allow` aus der Vorlage übernehmen (Frontend-Ordner plus die `APPINFO*.md`-Dateien im Repo-Root). Rendert ein Test `App.tsx`, braucht `frontend/vitest.config.ts` `server: { fs: { allow: ['..'] } }`, sonst meldet Vitest „Denied ID …/APPINFO.md?raw“. Im Frontend-Dockerfile bzw. `Dockerfile.single` nach `COPY frontend/ ./frontend/` die Zeile `COPY README.md APPINFO*.md ./` einfügen. Dann `APPINFO.md` schreiben (Aufbau wie in der Vorlage). Ein älterer Kernel ignoriert die Anleitung, eine Reihenfolge beim Ausrollen gibt es nicht.
 
 ## [1.24.0] - 2026-12-08
 

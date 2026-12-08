@@ -14,7 +14,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@efa-one/sdk": "^2.0.0",
+    "@efa-one/sdk": "^2.1.0",
     "cors": "^2.8.5",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.2",

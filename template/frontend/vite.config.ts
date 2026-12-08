@@ -1,13 +1,13 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'child_process';
-import { readdirSync } from 'fs';
 import { resolve } from 'path';
 
-// The user guide (APPINFO.md, APPINFO.<lang>.md) lives in the repo root, one level
-// above frontend/. `npm run dev` may read exactly these files there, nothing else.
-const appHelpFiles = readdirSync(resolve(__dirname, '..'))
-  .filter((name) => /^APPINFO(\.[a-z]{2})?\.md$/i.test(name))
+// The user guide (APPINFO.md, APPINFO.<lang>.md) lives in the repo root, one level above
+// frontend/. `npm run dev` may read exactly these names there, including files created after
+// the start, and nothing else. Vite does not check that the paths exist.
+const LETTERS = [...'abcdefghijklmnopqrstuvwxyz'];
+const appHelpFiles = ['APPINFO.md', ...LETTERS.flatMap((a) => LETTERS.map((b) => `APPINFO.${a}${b}.md`))]
   .map((name) => resolve(__dirname, '..', name));
 
 function getAppVersion(mode: string): string {
