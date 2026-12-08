@@ -2,6 +2,16 @@
 
 All notable changes to this template will be documented here.
 
+## [1.24.0] - 2026-12-08
+
+### Changed
+
+- **SQLite aus Node statt better-sqlite3.** `backend/src/dbSqlite.ts` nutzt das eingebaute `node:sqlite` (`DatabaseSync`). `better-sqlite3` und `@types/better-sqlite3` entfallen aus `backend/package.json`, `Dockerfile.single` installiert keine Build-Toolchain (`python3 make g++`) mehr. Grund: better-sqlite3 hat für Alpine keine fertigen Binärdateien und wird beim Bauen per node-gyp übersetzt, was Compiler und Netz (Node-Header von nodejs.org) braucht. Auf einer Kundeninstanz sind daran zwei Veröffentlichungen aus efa studio gescheitert. `scripts/check-deps.mjs` führt die beiden Pakete nicht mehr als Vorlagen-Bestand.
+
+### Upgrade für bestehende Apps
+
+Nur Apps im Single-Container-Stack (`DB_DRIVER=sqlite`). `backend/src/dbSqlite.ts` aus der Vorlage übernehmen, `npm uninstall better-sqlite3 @types/better-sqlite3` in `backend/`, in `Dockerfile.single` den Block mit `apk add --virtual .build-deps python3 make g++` auf `npm ci --omit=dev` (plus das Entfernen von npm) kürzen, aber nur, wenn die App kein anderes natives Modul hat (`argon2`, `sharp`, `bwip-js` brauchen die Toolchain weiter). Braucht Node ≥ 24 (Vorlage: 26). Die Datenbankdatei bleibt unverändert. Wer eigenen Code direkt gegen better-sqlite3 geschrieben hat: `db.pragma(x)` → `db.exec('PRAGMA x')`, `stmt.reader` → `stmt.columns().length > 0`, Zeilen kommen ohne Prototyp (`{ ...row }`), `info.changes` kann `bigint` sein, INTEGER-Werte über `Number.MAX_SAFE_INTEGER` wirft node:sqlite beim Lesen ab (als TEXT speichern).
+
 ## [1.23.0] - 2026-12-04
 
 ### Changed

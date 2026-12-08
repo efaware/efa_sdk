@@ -15,11 +15,19 @@ import crypto from 'crypto';
  *  - `NOW()`             → registrierte SQL-Funktion (ISO-Timestamp)
  *  - `gen_random_uuid()` → registrierte SQL-Funktion (UUID v4)
  *  - `ON CONFLICT … DO UPDATE … EXCLUDED.col … RETURNING …` läuft nativ
- *    (SQLite ≥ 3.35, in better-sqlite3 enthalten).
+ *    (SQLite ≥ 3.35, in Node enthalten).
+ *
+ * SQLite kommt aus Node selbst (`node:sqlite`), nicht aus einem npm-Paket. So
+ * muss beim Bauen des Images nichts kompiliert und nichts nachgeladen werden;
+ * ein natives Modul wie better-sqlite3 brauchte dafür Compiler und Netz.
  *
  * Grenzen (bewusst): keine pg-Array-/JSONB-Parameter. Wer im SQLite-Stack
  * strukturierte Werte speichert, serialisiert sie selbst als TEXT (JSON.stringify).
+ * INTEGER-Werte jenseits von Number.MAX_SAFE_INTEGER lassen sich nicht lesen
+ * (node:sqlite wirft); solche Werte (64-Bit-IDs, Nanosekunden) als TEXT speichern.
  */
+
+type SqlValue = import('node:sqlite').SQLInputValue;
 
 export interface QueryResult<R = unknown> {
   rows: R[];
@@ -44,7 +52,7 @@ function translatePlaceholders(text: string, params: unknown[]): { sql: string; 
   return { sql, values };
 }
 
-/** pg akzeptiert Typen, die better-sqlite3 ablehnt — hier angleichen. */
+/** pg akzeptiert Typen, die node:sqlite ablehnt — hier angleichen. */
 function coerce(value: unknown): unknown {
   if (value === undefined || value === null) return null;
   if (typeof value === 'boolean') return value ? 1 : 0;
@@ -56,14 +64,13 @@ export function createSqlitePool(): SqlitePool {
   const file = process.env.SQLITE_PATH ?? '/app/data/app.db';
   fs.mkdirSync(path.dirname(file), { recursive: true });
 
-  // Lazy require: better-sqlite3 ist eine optionalDependency und ein Native-Modul.
-  // Der Postgres-Stack lädt diese Datei nie, also darf der require nicht beim
-  // Modul-Load passieren.
+  // Lazy require: der Postgres-Stack lädt diese Datei nie und soll auch
+  // node:sqlite nicht laden.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const Database: typeof import('better-sqlite3') = require('better-sqlite3');
-  const db = new Database(file);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
+  const { DatabaseSync } = require('node:sqlite') as typeof import('node:sqlite');
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode = WAL');
+  db.exec('PRAGMA foreign_keys = ON');
 
   // PostgreSQL-Funktionen, die im Standard-Schema-SQL vorkommen (case-insensitive).
   db.function('now', () => new Date().toISOString());
@@ -74,12 +81,14 @@ export function createSqlitePool(): SqlitePool {
       const { sql, values } = translatePlaceholders(text, params);
       const bound = values.map(coerce);
       const stmt = db.prepare(sql);
-      if (stmt.reader) {
-        const rows = stmt.all(...bound) as R[];
+      // Liefert die Anweisung Spalten (SELECT, … RETURNING), werden Zeilen gelesen.
+      if (stmt.columns().length > 0) {
+        // node:sqlite liefert Objekte ohne Prototyp; pg liefert normale Objekte.
+        const rows = stmt.all(...(bound as SqlValue[])).map((r) => ({ ...r }) as R);
         return { rows, rowCount: rows.length };
       }
-      const info = stmt.run(...bound);
-      return { rows: [], rowCount: info.changes };
+      const info = stmt.run(...(bound as SqlValue[]));
+      return { rows: [], rowCount: Number(info.changes) };
     },
     exec(sql: string): void {
       db.exec(sql);
