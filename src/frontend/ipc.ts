@@ -111,26 +111,39 @@ export interface AppInfo {
 
 const HELP_FILE = /(?:^|[\\/])APPINFO(?:\.([a-z]{2}))?\.md$/i;
 const LANGUAGE = /^[a-z]{2}$/;
+/** The kernel drops the whole `help` field when one language exceeds this. */
+export const MAX_APP_HELP_BYTES = 64 * 1024;
 
 /**
  * Maps the `import.meta.glob` result of the `APPINFO*.md` files to language codes.
  * `APPINFO.md` → `de` (the default language of efa one), `APPINFO.en.md` → `en`.
- * Ignores non-string values, empty texts and paths that are not `APPINFO[.<lang>].md`.
- * Pure, so it is unit-testable.
+ * An explicit `APPINFO.de.md` wins over `APPINFO.md`. Ignores non-string values,
+ * empty texts and paths that are not `APPINFO[.<lang>].md`. Leaves out (with a
+ * console warning) a language larger than `MAX_APP_HELP_BYTES`, so the kernel
+ * still shows the others. Pure apart from the warning, so it is unit-testable.
  */
 export function normalizeAppHelp(files: Record<string, unknown> | undefined): AppHelp {
   const help: AppHelp = {};
+  const explicit = new Set<string>();
   if (!files || typeof files !== 'object') return help;
   for (const [key, value] of Object.entries(files)) {
     if (typeof value !== 'string' || value.trim() === '') continue;
-    let language: string | undefined;
+    let language: string;
+    let isExplicit = true;
     if (LANGUAGE.test(key)) {
       language = key;
     } else {
       const match = HELP_FILE.exec(key);
       if (!match) continue;
+      isExplicit = match[1] !== undefined;
       language = (match[1] ?? 'de').toLowerCase();
     }
+    if (new TextEncoder().encode(value).length > MAX_APP_HELP_BYTES) {
+      console.warn(`[efa] App guide "${key}" is larger than ${MAX_APP_HELP_BYTES} bytes and is not shown.`);
+      continue;
+    }
+    if (!isExplicit && explicit.has(language)) continue;
+    if (isExplicit) explicit.add(language);
     help[language] = value;
   }
   return help;

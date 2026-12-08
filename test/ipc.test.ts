@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   appInfoDeclareFromAuth,
   normalizeAppHelp,
+  MAX_APP_HELP_BYTES,
   registerAppInfo,
   subscribeConvergeAuth,
   CONVERGE_AUTH_REQUEST,
@@ -60,6 +61,19 @@ describe('normalizeAppHelp', () => {
       }),
     ).toEqual({});
     expect(normalizeAppHelp(undefined)).toEqual({});
+  });
+
+  it('APPINFO.de.md gewinnt über APPINFO.md, egal in welcher Reihenfolge', () => {
+    expect(normalizeAppHelp({ '../../APPINFO.de.md': 'neu', '../../APPINFO.md': 'alt' })).toEqual({ de: 'neu' });
+    expect(normalizeAppHelp({ '../../APPINFO.md': 'alt', '../../APPINFO.de.md': 'neu' })).toEqual({ de: 'neu' });
+  });
+
+  it('lässt eine zu große Sprache weg und behält die anderen', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const big = 'ä'.repeat(MAX_APP_HELP_BYTES / 2 + 1); // 2 Byte je Zeichen in UTF-8
+    expect(normalizeAppHelp({ '../../APPINFO.md': 'kurz', '../../APPINFO.en.md': big })).toEqual({ de: 'kurz' });
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });
 
