@@ -9,7 +9,7 @@ import { makeAppUser, nextUuid } from '../../../test/factories';
 
 /**
  * `src/dbSqlite.ts` ist das Modul mit der meisten echten Logik im Scaffold: es
- * stellt einen `pg.Pool`-kompatiblen Adapter auf better-sqlite3 bereit, damit
+ * stellt einen `pg.Pool`-kompatiblen Adapter auf node:sqlite bereit, damit
  * dieselben Routen und dasselbe SDK gegen beide Stack-Varianten laufen.
  *
  * Getestet wird gegen eine ECHTE SQLite-Datei (kein Fake) — ein Mock würde nur
@@ -102,6 +102,18 @@ describe('createSqlitePool – pg-kompatible Ergebnisform', () => {
     // Assert
     expect(result.rows.map((r) => r.name)).toEqual(['Anna', 'Bert']);
     expect(result.rowCount).toBe(2);
+  });
+
+  it('liefert Zeilen als normale Objekte, wie pg (node:sqlite liefert sie ohne Prototyp)', async () => {
+    // Arrange
+    await db.pool.query(`INSERT INTO app_users (converge_id, name) VALUES ($1, $2)`, ['c-1', 'Anna']);
+
+    // Act
+    const { rows } = await db.pool.query<{ name: string }>(`SELECT name FROM app_users`);
+
+    // Assert – Code wie `row.hasOwnProperty(...)` oder `${row}` darf nicht brechen.
+    expect(Object.getPrototypeOf(rows[0])).toBe(Object.prototype);
+    expect(rows[0]).toStrictEqual({ name: 'Anna' });
   });
 
   it('liefert bei SELECT ohne Treffer leere Zeilen und rowCount 0', async () => {
@@ -213,7 +225,7 @@ describe('createSqlitePool – Wert-Konvertierung (pg akzeptiert mehr Typen als 
     expect(rows[0].v).toBe('2026-01-15T08:30:00.000Z');
   });
 
-  it('schreibt undefined als NULL (better-sqlite3 würde undefined ablehnen)', async () => {
+  it('schreibt undefined als NULL (node:sqlite würde undefined ablehnen)', async () => {
     // Act
     await db.pool.query(`INSERT INTO t_coerce (k, v) VALUES ($1, $2)`, ['leer', undefined]);
 

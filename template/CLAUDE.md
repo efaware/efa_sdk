@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.23.0
+efa-app-template-version: 1.24.0
 
 ## What this is
 
@@ -1423,14 +1423,16 @@ gegen `/^[a-z][a-z0-9_]{1,63}$/` — Hyphens werden mit `HTTP 500` abgelehnt.
   fehlendes Label heißt „keine Mindestversion bekannt“. Das Label muss schon beim Build auf `main` stimmen:
   Release ist ein Retag (`crane tag`), danach lässt es sich nicht mehr ändern, ohne den Digest zu ändern.
 - **DB-Treiber:** `DB_DRIVER` (`postgres` Default | `sqlite`) schaltet `backend/src/db.ts`.
-  `backend/src/dbSqlite.ts` ist ein `pg.Pool`-kompatibler SQLite-Adapter; `better-sqlite3`
-  ist eine **optionalDependency** (lazy `require`, nur bei `sqlite` geladen) — der
-  Postgres-Build/-Runtime braucht es nicht. Schema-Init (`db/init.ts`) wählt das Schema-File
+  `backend/src/dbSqlite.ts` ist ein `pg.Pool`-kompatibler SQLite-Adapter auf dem in Node
+  eingebauten `node:sqlite` (lazy `require`, nur bei `sqlite` geladen). Kein npm-Paket, kein
+  Native-Modul: **better-sqlite3 nicht wieder aufnehmen**, es muss auf Alpine beim Bauen
+  übersetzt werden und braucht dafür Compiler und Netz (Studio-Builds auf Kundeninstanzen
+  sind daran gescheitert, 07.12.2026). Schema-Init (`db/init.ts`) wählt das Schema-File
   treiber-abhängig (`schema.sql` vs. `schema.sqlite.sql`).
 - **Single-Container (`Dockerfile.single`):** baut Frontend (Vite) + Backend (tsc) und bündelt
   beides in ein Node-Image; die SPA landet unter `/app/public` und wird via `SERVE_STATIC=true`
-  von Express ausgeliefert. Das Runtime-Image installiert kurz `python3/make/g++` für die
-  native `better-sqlite3`-Kompilierung (Alpine/musl hat keine Prebuilds) und entfernt sie wieder.
+  von Express ausgeliefert. Das Runtime-Image braucht keine Build-Toolchain
+  (`npm ci --omit=dev`, danach wird npm entfernt).
 - `ENVIRONMENT` comes from `.env` (`env_file`); `.env.example` ships `production`. Only `ENVIRONMENT=development` outside a built image (`NODE_ENV` not `production`) enables `/dev/token`, i.e. only with `npm run dev`; the frontend nginx answers `/dev/` with 404
 - Backend Dockerfile: `rootDir: ".."` in tsconfig means tsc output lands in `dist/backend/src/` (not `dist/src/`). CMD and asset copy paths must use `dist/backend/src/`
 - Frontend Dockerfile: uses `npx vite build` directly (not `npm run build`) to skip a redundant `tsc` type-check in the image — Vite bundles the SDK's ESM output from `node_modules` directly

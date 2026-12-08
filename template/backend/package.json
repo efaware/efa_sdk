@@ -21,12 +21,8 @@
     "multer": "^2.5.0",
     "pg": "^8.23.1"
   },
-  "optionalDependencies": {
-    "better-sqlite3": "^13.2.0"
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.9",

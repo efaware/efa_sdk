@@ -45,8 +45,8 @@ const OWN_SCOPES = ['@efa-one/'];
 // die übrigen Regeln gelten für sie trotzdem. Beim Ändern des Templates mitziehen.
 const TEMPLATE_BASELINE = new Set([
   // backend
-  '@efa-one/sdk', 'cors', 'express', 'jsonwebtoken', 'multer', 'pg', 'better-sqlite3',
-  '@eslint/js', '@types/better-sqlite3', '@types/cors', '@types/express',
+  '@efa-one/sdk', 'cors', 'express', 'jsonwebtoken', 'multer', 'pg',
+  '@eslint/js', '@types/cors', '@types/express',
   '@types/jsonwebtoken', '@types/multer', '@types/node', '@types/pg', '@types/supertest',
   '@vitest/coverage-v8', 'eslint', 'supertest', 'ts-node', 'tsconfig-paths', 'typescript',
   'typescript-eslint', 'vitest',

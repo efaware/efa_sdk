@@ -55,24 +55,12 @@ RUN if getent passwd klogd >/dev/null; then deluser klogd; fi \
  && if getent group klogd >/dev/null; then delgroup klogd; fi \
  && addgroup -S -g 101 app && adduser -S -u 100 -G app app
 
-# better-sqlite3 ist ein Native-Modul: Build-Toolchain temporär installieren,
-# kompilieren, wieder entfernen.
-#
-# Seit better-sqlite3 13 liegt ein passendes musl-Prebuild (`prebuilds/
-# linuxmusl-x64.node`) IM Tarball — kompiliert werden müsste also nicht mehr.
-# Das Paket führt aber weiterhin ein node-gyp-Install-Script aus, und weil es
-# eine `optionalDependency` ist, wirft `npm ci` das Paket bei dessen Fehlschlag
-# KOMMENTARLOS weg (Exit 0, danach `MODULE_NOT_FOUND` zur Laufzeit). Die
-# Toolchain hier ist deshalb kein Kompilier-, sondern ein Überlebens-Bedarf.
-# Alternative wäre `npm ci --ignore-scripts` (nutzt das Prebuild, spart ~150 MB
-# Build-Layer) — schaltet aber die Install-Scripts ALLER Pakete ab und ist
-# deshalb eine bewusste, template-weite Entscheidung, kein Nebenbei-Fix.
+# SQLite kommt aus Node selbst (`node:sqlite`): kein Native-Modul, also kein
+# Compiler und kein Nachladen von Prebuilds oder Node-Headern beim Bauen.
 COPY --from=backend-build /app/backend/package*.json ./
 # npm nach dem Prod-Install entfernen (Runtime startet mit `node`): beseitigt
 # CVE-2026-59873 (node-tar im gebündelten npm des Base-Images) + Angriffsfläche.
-RUN apk add --no-cache --virtual .build-deps python3 make g++ \
- && npm ci --omit=dev \
- && apk del .build-deps \
+RUN npm ci --omit=dev \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm
 
 # Kompiliertes Backend + gebautes Frontend (statisch ausgeliefert via SERVE_STATIC).
