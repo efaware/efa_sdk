@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   appInfoDeclareFromAuth,
+  normalizeAppHelp,
   registerAppInfo,
   subscribeConvergeAuth,
   CONVERGE_AUTH_REQUEST,
@@ -30,6 +31,45 @@ describe('appInfoDeclareFromAuth', () => {
     expect(appInfoDeclareFromAuth(info, { type: 'CONVERGE_AUTH' })).toBeNull();
     expect(appInfoDeclareFromAuth(info, { type: 'CONVERGE_AUTH', serviceKey: 42 })).toBeNull();
     expect(appInfoDeclareFromAuth(info, null)).toBeNull();
+  });
+});
+
+describe('normalizeAppHelp', () => {
+  it('macht aus den Glob-Pfaden Sprachcodes (APPINFO.md = de)', () => {
+    expect(
+      normalizeAppHelp({
+        '../../APPINFO.md': '# Anleitung',
+        '../../APPINFO.en.md': '# Guide',
+        '../../APPINFO.FR.md': '# Guide fr',
+      }),
+    ).toEqual({ de: '# Anleitung', en: '# Guide', fr: '# Guide fr' });
+  });
+
+  it('übernimmt Schlüssel, die schon Sprachcodes sind', () => {
+    expect(normalizeAppHelp({ de: 'a', en: 'b' })).toEqual({ de: 'a', en: 'b' });
+  });
+
+  it('verwirft fremde Pfade, leere Texte und Nicht-Strings', () => {
+    expect(
+      normalizeAppHelp({
+        '../../README.md': 'x',
+        '../../APPINFO.deutsch.md': 'x',
+        '../../MYAPPINFO.md': 'x',
+        '../../APPINFO.en.md': '   ',
+        '../../APPINFO.md': 42,
+      }),
+    ).toEqual({});
+    expect(normalizeAppHelp(undefined)).toEqual({});
+  });
+});
+
+describe('appInfoDeclareFromAuth mit Anleitung', () => {
+  it('schickt help nur mit, wenn eine Anleitung vorhanden ist', () => {
+    const auth = { type: 'CONVERGE_AUTH', serviceKey: 'converge_weather' };
+    expect(
+      appInfoDeclareFromAuth({ appName: 'W', version: '1', help: { '../../APPINFO.md': '# Hilfe' } }, auth)?.payload,
+    ).toEqual({ appName: 'W', version: '1', serviceKey: 'converge_weather', help: { de: '# Hilfe' } });
+    expect(appInfoDeclareFromAuth({ appName: 'W', version: '1', help: {} }, auth)?.payload).not.toHaveProperty('help');
   });
 });
 
