@@ -91,6 +91,65 @@ export function sendDeclareAppInfo(payload: { appName: string; version: string }
 }
 
 /**
+ * The app's user guide per language: `{ de: '<markdown>', en: '<markdown>' }`.
+ * Rendered by the kernel in the help dialog (in the user's language, fallback `de`).
+ */
+export type AppHelp = Record<string, string>;
+
+/** App identity declared to the kernel help dialog. */
+export interface AppInfo {
+  appName: string;
+  version: string;
+  /**
+   * User guide per language. Pass the result of
+   * `import.meta.glob('../../APPINFO*.md', { query: '?raw', import: 'default', eager: true })`
+   * as is: `APPINFO.md` becomes `de`, `APPINFO.<lang>.md` becomes `<lang>`.
+   * Keys that already are language codes (`de`, `en`) are kept.
+   */
+  help?: Record<string, unknown>;
+}
+
+const HELP_FILE = /(?:^|[\\/])APPINFO(?:\.([a-z]{2}))?\.md$/i;
+const LANGUAGE = /^[a-z]{2}$/;
+/** The kernel drops the whole `help` field when one language exceeds this. */
+export const MAX_APP_HELP_BYTES = 64 * 1024;
+
+/**
+ * Maps the `import.meta.glob` result of the `APPINFO*.md` files to language codes.
+ * `APPINFO.md` → `de` (the default language of efa one), `APPINFO.en.md` → `en`.
+ * An explicit `APPINFO.de.md` wins over `APPINFO.md`. Ignores non-string values,
+ * empty texts and paths that are not `APPINFO[.<lang>].md`. Leaves out (with a
+ * console warning) a language larger than `MAX_APP_HELP_BYTES`, so the kernel
+ * still shows the others. Pure apart from the warning, so it is unit-testable.
+ */
+export function normalizeAppHelp(files: Record<string, unknown> | undefined): AppHelp {
+  const help: AppHelp = {};
+  const explicit = new Set<string>();
+  if (!files || typeof files !== 'object') return help;
+  for (const [key, value] of Object.entries(files)) {
+    if (typeof value !== 'string' || value.trim() === '') continue;
+    let language: string;
+    let isExplicit = true;
+    if (LANGUAGE.test(key)) {
+      language = key;
+    } else {
+      const match = HELP_FILE.exec(key);
+      if (!match) continue;
+      isExplicit = match[1] !== undefined;
+      language = (match[1] ?? 'de').toLowerCase();
+    }
+    if (new TextEncoder().encode(value).length > MAX_APP_HELP_BYTES) {
+      console.warn(`[efa] App guide "${key}" is larger than ${MAX_APP_HELP_BYTES} bytes and is not shown.`);
+      continue;
+    }
+    if (!isExplicit && explicit.has(language)) continue;
+    if (isExplicit) explicit.add(language);
+    help[language] = value;
+  }
+  return help;
+}
+
+/**
  * Builds the outbound CONVERGE_DECLARE_APP_INFO message from an inbound
  * CONVERGE_AUTH message's data, tagging it with the `serviceKey` the kernel sent.
  * Returns null when the data is not a CONVERGE_AUTH carrying a string serviceKey.
@@ -99,33 +158,44 @@ export function sendDeclareAppInfo(payload: { appName: string; version: string }
  * accepts the declaration only when this `serviceKey` matches the currently
  * framed tile — which is why re-declaring on every auth (not once at mount) keeps
  * the header correct across app switches, back/forward and bfcache restores.
+ * `payload.help` is only present when the app ships at least one guide.
  */
 export function appInfoDeclareFromAuth(
-  info: { appName: string; version: string },
+  info: AppInfo,
   data: unknown,
-): { type: 'CONVERGE_DECLARE_APP_INFO'; payload: { appName: string; version: string; serviceKey: string } } | null {
+): {
+  type: 'CONVERGE_DECLARE_APP_INFO';
+  payload: { appName: string; version: string; serviceKey: string; help?: AppHelp };
+} | null {
   const d = data as { type?: unknown; serviceKey?: unknown } | null;
   if (!d || d.type !== 'CONVERGE_AUTH' || typeof d.serviceKey !== 'string') return null;
+  const help = normalizeAppHelp(info.help);
   return {
     type: 'CONVERGE_DECLARE_APP_INFO',
-    payload: { appName: info.appName, version: info.version, serviceKey: d.serviceKey },
+    payload: {
+      appName: info.appName,
+      version: info.version,
+      serviceKey: d.serviceKey,
+      ...(Object.keys(help).length > 0 ? { help } : {}),
+    },
   };
 }
 
 /**
  * Registers the app's identity with Converge and keeps it in sync.
  *
- * Call once at app start with the human-readable app name and current build
- * version. It listens for CONVERGE_AUTH from the platform parent and, on every
- * such message, re-declares the app info tagged with the `serviceKey` the kernel
- * sent. Because the kernel re-sends CONVERGE_AUTH on every open (and after
- * back/forward / bfcache restore), the header always reflects the app that is
- * actually framed — never a previously opened one.
+ * Call once at app start with the human-readable app name, the current build
+ * version and, optionally, the user guide (`help`, see `AppInfo`). It listens for
+ * CONVERGE_AUTH from the platform parent and, on every such message, re-declares
+ * the app info tagged with the `serviceKey` the kernel sent. Because the kernel
+ * re-sends CONVERGE_AUTH on every open (and after back/forward / bfcache restore),
+ * the help dialog always reflects the app that is actually framed — never a
+ * previously opened one.
  *
  * Returns an unsubscribe function; return it from a mount effect for cleanup.
  * No-op (returns a no-op unsubscribe) when the app is not embedded.
  */
-export function registerAppInfo(info: { appName: string; version: string }): () => void {
+export function registerAppInfo(info: AppInfo): () => void {
   if (!isEmbedded()) return () => {};
   const handler = (event: MessageEvent) => {
     if (!isFromPlatformParent(event)) return;
