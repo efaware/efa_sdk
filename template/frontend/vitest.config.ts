@@ -29,6 +29,8 @@ for (const file of Object.keys(perFileThresholds)) {
 
 export default defineConfig({
   plugins: [react()],
+  // App.tsx liest die Anleitung (APPINFO*.md) aus dem Repo-Root ein; Vitest darf sie lesen.
+  server: { fs: { allow: ['..'] } },
   test: {
     globals: true,
     environment: 'happy-dom',

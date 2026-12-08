@@ -9,6 +9,10 @@ import WidgetPage from './pages/WidgetPage';
 import { TooltipProvider, ToastProvider } from '@efa-one/sdk/frontend/ui';
 import { isPlatformAdmin } from '@efa-one/sdk/frontend/platformAdmin';
 
+// User guide (APPINFO.md = German, APPINFO.en.md = English …) from the repo root.
+// The glob is empty when the files are missing, so the build never breaks.
+const APP_HELP = import.meta.glob<string>('../../APPINFO*.md', { query: '?raw', import: 'default', eager: true });
+
 // ─── Inner app (inside HashRouter, so useNavigate works) ─────────────────────
 
 function InnerApp() {
@@ -23,7 +27,9 @@ function InnerApp() {
   // never a previously opened one. Replace `appName` with THIS app's name (it is the
   // help-icon identity); `__APP_VERSION__` comes from the APP_VERSION Docker build arg
   // (GHCR tag) via vite.config.ts. registerAppInfo returns an unsubscribe for cleanup.
-  useEffect(() => registerAppInfo({ appName: 'Template App', version: __APP_VERSION__ }), []);
+  // `help` is the user guide shown in the kernel help dialog: APPINFO.md (German) and
+  // APPINFO.<lang>.md in the repo root, baked into the bundle. No file → no guide.
+  useEffect(() => registerAppInfo({ appName: 'Template App', version: __APP_VERSION__, help: APP_HELP }), []);
 
   // Speaking URLs (mandatory, see CLAUDE.md → „Sprechende URLs"): report every inner
   // route to the kernel. It shows it as `#/app/<serviceKey>/<path>` in its address bar

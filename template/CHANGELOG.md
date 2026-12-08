@@ -2,6 +2,16 @@
 
 All notable changes to this template will be documented here.
 
+## [1.25.0] - 2026-12-08
+
+### Added
+
+- **Anleitung der App im Hilfe-Dialog.** Neue Dateien `APPINFO.md` (Deutsch) und `APPINFO.en.md` im Repo-Root: die Bedienungsanleitung für Anwender, nicht die README. `App.tsx` liest sie per `import.meta.glob` ein und übergibt sie an `registerAppInfo({ …, help })` (`@efa-one/sdk` ≥ 2.1.0). Der Kernel zeigt sie im Hilfe-Dialog in der Sprache des Benutzers und bietet sie als Textdatei zum Export an. `frontend/vite.config.ts` gibt die Dateien über `server.fs.allow` für `npm run dev` frei (nur sie, nicht das ganze Repo-Root), `frontend/Dockerfile` und `Dockerfile.single` kopieren die Dateien in den Build.
+
+### Upgrade für bestehende Apps
+
+`@efa-one/sdk` auf ≥ 2.1.0 heben. In `frontend/src/App.tsx` `const APP_HELP = import.meta.glob<string>('../../APPINFO*.md', { query: '?raw', import: 'default', eager: true });` ergänzen und `help: APP_HELP` an `registerAppInfo` übergeben. In `frontend/vite.config.ts` die Freigabe `server.fs.allow` aus der Vorlage übernehmen (Frontend-Ordner plus die `APPINFO*.md`-Dateien im Repo-Root). Rendert ein Test `App.tsx`, braucht `frontend/vitest.config.ts` `server: { fs: { allow: ['..'] } }`, sonst meldet Vitest „Denied ID …/APPINFO.md?raw“. Im Frontend-Dockerfile bzw. `Dockerfile.single` nach `COPY frontend/ ./frontend/` die Zeile `COPY README.md APPINFO*.md ./` einfügen. Dann `APPINFO.md` schreiben (Aufbau wie in der Vorlage). Ein älterer Kernel ignoriert die Anleitung, eine Reihenfolge beim Ausrollen gibt es nicht.
+
 ## [1.24.0] - 2026-12-08
 
 ### Changed

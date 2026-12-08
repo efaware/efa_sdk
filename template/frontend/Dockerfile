@@ -11,6 +11,9 @@ RUN cd frontend && npm ci
 
 # Copy frontend source (@efa-one/sdk kommt via npm ci aus node_modules)
 COPY frontend/ ./frontend/
+# User guide for the kernel help dialog (APPINFO.md, APPINFO.<lang>.md). README.md keeps
+# the wildcard from matching nothing, which would abort the build.
+COPY README.md APPINFO*.md ./
 
 # Skip tsc type-check in Docker — Vite handles the actual bundling with its own
 # TS transform; @efa-one/sdk wird aus node_modules aufgelöst.
