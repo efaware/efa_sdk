@@ -6,9 +6,10 @@
  * (CONVERGE_AUTH → theme.colors, all 13 color properties + theme.mode). The
  * values below are the shipped light/dark defaults.
  *
- * Design rule: the Converge look is deliberately squared — every
- * --border-radius-* is 0px. Only `rounded-none` and `rounded-full` (real
- * circles) are permitted; never rounded-sm|md|lg|...
+ * Design rule (since 11.12.2026): rounded corners — --border-radius-sm 6px
+ * (badges, tags), -md 8px (buttons, inputs, menus), -lg 12px (cards, panels,
+ * dialogs). Use only rounded-sm|md|lg (plus rounded-none / rounded-full);
+ * never rounded-xl|2xl|3xl or rounded-[Npx].
  */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
@@ -36,9 +37,9 @@
 
   /* Layout (fixed) */
   --header-height:     60px;
-  --border-radius-sm:  3px;
-  --border-radius-md:  3px;
-  --border-radius-lg:  3px;
+  --border-radius-sm:  6px;
+  --border-radius-md:  8px;
+  --border-radius-lg:  12px;
 
   /* Typography */
   --font-family-base: 'Inter', system-ui, -apple-system, sans-serif;
