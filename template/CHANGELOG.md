@@ -22,6 +22,8 @@ All notable changes to this template will be documented here.
 
 Nur Apps im Single-Container-Stack (`DB_DRIVER=sqlite`). `backend/src/dbSqlite.ts` aus der Vorlage übernehmen, `npm uninstall better-sqlite3 @types/better-sqlite3` in `backend/`, in `Dockerfile.single` den Block mit `apk add --virtual .build-deps python3 make g++` auf `npm ci --omit=dev` (plus das Entfernen von npm) kürzen, aber nur, wenn die App kein anderes natives Modul hat (`argon2`, `sharp`, `bwip-js` brauchen die Toolchain weiter). Braucht Node ≥ 24 (Vorlage: 26). Die Datenbankdatei bleibt unverändert. Wer eigenen Code direkt gegen better-sqlite3 geschrieben hat: `db.pragma(x)` → `db.exec('PRAGMA x')`, `stmt.reader` → `stmt.columns().length > 0`, Zeilen kommen ohne Prototyp (`{ ...row }`), `info.changes` kann `bigint` sein, INTEGER-Werte über `Number.MAX_SAFE_INTEGER` wirft node:sqlite beim Lesen ab (als TEXT speichern).
 
+**Erst umstellen, wenn die Instanz Kernel 1.6.5 oder neuer hat.** Vor jedem Update sichert der Kernel die Datenbank im laufenden App-Container. Bis 1.6.4 kann er das nur mit `sqlite3` oder `better-sqlite3`. Läuft dort eine Version ohne better-sqlite3, scheitert jedes weitere Update mit „Sicherung fehlgeschlagen: Cannot find module 'better-sqlite3'“ (Kundeninstanz, 11.12.2026). Dasselbe gilt für das nächtliche Instanz-Backup (`deploy/backup/backup-instance.sh` im Meta-Repo, Stand ab 11.12.2026).
+
 ## [1.23.0] - 2026-12-04
 
 ### Changed
