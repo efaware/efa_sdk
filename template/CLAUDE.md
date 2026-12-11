@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.25.0
+efa-app-template-version: 1.26.0
 
 ## What this is
 
@@ -785,7 +785,7 @@ Bestands-Apps auf Tailwind v3 tragen den Pfad stattdessen in `content` der
 | `Pagination` | Listen, die der Server seitenweise liefert (die `DataTable` blättert nicht). |
 | `Popover` | Kleines Formular oder Details an einem Auslöser (Filter, Schnelleinstellung). Aktionslisten bleiben `DropdownMenu`. |
 | `Avatar` / `CopyButton` / `Separator` / `Kbd` | Personenbild mit Initialen, Kopieren mit Bestätigung, Trennlinie, Tastenkürzel. |
-| `Alert` | Fehler-/Status-**Banner** in Formularen/Dialogen — variants: `error`, `success`, `warning`, `info`; ab SDK 1.25 immer mit „×" oben rechts (ohne `onDismiss` blendet es sich selbst aus — nur für feste Hinweise; Meldungen aus App-State immer mit `onDismiss`, sonst bleibt derselbe Fehler nach dem Schließen verborgen; `dismissible={false}` schaltet das „×" ab). Nie handgerollt (Kontrast-Falle, siehe Regel unten). |
+| `Alert` | Fehler-/Status-**Banner** in Formularen/Dialogen — variants: `error`, `success`, `warning`, `info`; ab SDK 1.25 immer mit „×" oben rechts (ohne `onDismiss` blendet es sich selbst aus — nur für feste Hinweise; Meldungen aus App-State immer mit `onDismiss`, sonst bleibt derselbe Fehler nach dem Schließen verborgen; `dismissible={false}` schaltet das „×" ab — **nicht verwenden**: jede Meldung muss sich schließen lassen, auch feste Hinweise und Warnungen aus Läufen). Nie handgerollt (Kontrast-Falle, siehe Regel unten). |
 | `Dialog` | Confirmations, forms in modal. Always use for destructive actions. Breite über `size` (`sm`…`5xl`, Default `3xl` = 768 px, seit SDK 1.24) — nicht per `className` überschreiben. Kurze Bestätigungen („Wirklich löschen?“) mit `size="sm"`, sonst stehen zwei Zeilen Text in einem 768 px breiten Kasten. **Höhe** ist auf `90vh` gedeckelt: der Body scrollt, Header und Footer stehen fest — Formulare dürfen also beliebig lang werden, der Speichern-Button bleibt erreichbar. Ein Banner, das beim Scrollen sichtbar bleiben muss (Fehler/Validierung), gehört in den `banner`-Slot, **nicht** in `children`. |
 | `RecordDialog` | Lesen/Bearbeiten **kleiner Einträge ohne eigene Adresse** (Einstellungen, Kataloge, Unterpositionen). Geschäftsobjekte bekommen eine Detailseite mit sprechender URL (siehe „Sprechende URLs und Detailseiten"). Breite wie beim `Dialog` über `size` (Default 768 px). |
 | `useRecords` | Fertiger Ablauf für CRUD-Listen (laden, anlegen, bearbeiten, löschen) zu `RecordDialog` + `ConfirmDeleteDialog`. Statt eigener `save()`-Funktionen. |
@@ -827,7 +827,7 @@ Sizes: `w-4 h-4` inline, `w-5 h-5` standalone. Never use other icon libraries.
   Submit-Button sichtbar ist. Dismissbar („×") + beim erneuten Validieren
   `setError('')`. `noValidate` am `<form>`, damit alle Fehler durch dasselbe
   Banner laufen (nicht die native Browser-Bubble).
-- **Leicht abgerundete Ecken.** Das efa-one-Design nutzt dezent weiche Kanten. Der Radius kommt ausschließlich aus den CSS-Variablen `--border-radius-sm|md|lg` (aktuell einheitlich 3px), die in `tailwind.config.js` als `rounded-sm|md|lg` (plus `rounded` = md) verdrahtet sind. Nutze diese Utilities: Buttons/Inputs/Dropdowns → `rounded-md`, Cards/Panels/Modals → `rounded-lg`, Badges/Tags → `rounded-sm`. `rounded-none` nur für bewusst eckige Sonderfälle, `rounded-full` für echte Kreise (Spinner/Avatare/Status-Dots). **Niemals** `rounded-xl|2xl|3xl` oder fixe `rounded-[Npx]`-Arbitraries — sie umgehen die CSS-Variable (die einzige Stellschraube) und brechen das Design.
+- **Runde Ecken (seit 11.12.2026).** Das efa-one-Design nutzt runde Ecken: `--border-radius-sm` 6 px (Badges, Tags), `-md` 8 px (Buttons, Felder, Menüs), `-lg` 12 px (Karten, Panels, Dialoge). Der Radius kommt ausschließlich aus diesen CSS-Variablen, die in `tailwind.config.js` als `rounded-sm|md|lg` (plus `rounded` = md) verdrahtet sind. Nutze diese Utilities: Buttons/Inputs/Dropdowns → `rounded-md`, Cards/Panels/Modals → `rounded-lg`, Badges/Tags → `rounded-sm`. `rounded-none` nur für bewusst eckige Sonderfälle, `rounded-full` für echte Kreise (Spinner/Avatare/Status-Dots). **Niemals** `rounded-xl|2xl|3xl` oder fixe `rounded-[Npx]`-Arbitraries — sie umgehen die CSS-Variable (die einzige Stellschraube) und brechen das Design.
 
 ## Sprache & Umlaute (Pflicht für deutschsprachige Apps)
 
@@ -1666,6 +1666,8 @@ if (isAdmin) {
 > zusätzlich `frame-ancestors`-CSP/`X-Frame-Options` (nginx-Ebene).
 
 Sonst erscheint das Zahnrad-Symbol in der efa-one-Kopfzeile für alle User – führt zum Navigationsirrtum wenn der User in `/settings` landet und sofort wieder weitergeleitet wird.
+
+**Einstellungen nur über das Zahnrad.** Die Einstellungsseite erreicht man ausschließlich über das Zahnrad im efa-Header (`CONVERGE_OPEN_SETTINGS`). Kein Menüpunkt, Reiter oder Button „Einstellungen“ in der App selbst. Pflegt das Fachteam dort Werte, `CONVERGE_DECLARE_SETTINGS` auch an diese Berechtigung senden, nicht nur an Plattform-Admins.
 
 ### CONVERGE_DECLARE_APP_INFO – App-Info für das Kernel-Hilfe-Icon
 

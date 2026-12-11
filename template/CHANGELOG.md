@@ -2,6 +2,17 @@
 
 All notable changes to this template will be documented here.
 
+## [1.26.0] - 2026-12-11
+
+### Changed
+
+- **Runde Ecken.** `--border-radius-sm|md|lg` = 6/8/12 px statt einheitlich 3 px (Badges und Tags, Buttons und Felder, Karten und Dialoge), wie im Public Gate und im Kernel (efa_kernel#251). In `frontend/converge-tokens.css`, `frontend/src/index.css` und den Design-Sync-Dateien.
+- **Regeln geschärft:** `Alert` nie mit `dismissible={false}` (jede Meldung lässt sich schließen); Einstellungen nur über das Zahnrad im efa-Header, kein eigener Menüpunkt „Einstellungen“ in der App.
+
+### Upgrade für bestehende Apps
+
+In `frontend/converge-tokens.css` und `frontend/src/index.css` die drei Werte `--border-radius-sm: 6px; --border-radius-md: 8px; --border-radius-lg: 12px;` setzen. Nach `dismissible={false}` und nach Menüpunkten zur Einstellungsseite suchen und beides entfernen.
+
 ## [1.25.0] - 2026-12-08
 
 ### Added
