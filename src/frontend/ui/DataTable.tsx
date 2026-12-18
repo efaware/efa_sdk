@@ -17,6 +17,12 @@
  *   7. Export der aktuellen Ansicht (Filter, Sortierung, sichtbare Spalten in
  *      ihrer Reihenfolge) als CSV (`;`) oder Excel im Zahnrad — siehe
  *      `ColumnDef.exportValue`/`exportable` und die Props `exportable`/`exportFileName`
+ *   8. Suche über der Tabelle (`searchable`, ab 2.2.0): alle Spalten, wie angezeigt,
+ *      ohne Groß-/Kleinschreibung und Akzente; mehrere Wörter müssen alle vorkommen.
+ *      Auswahl („Alle“) und Export wirken auf die Treffer.
+ *
+ * **Ecken:** der Rahmen nimmt `rounded-md` wie `Card`, die kleinen Bedienelemente
+ * darin `--border-radius-sm` (siehe unten).
  *
  * **Datumsspalten** deklarieren `type: 'date'` bzw. `'datetime'`: die Tabelle
  * zeigt dann `DD.MM.YYYY` (bzw. `DD.MM.YYYY, HH:MM`) über `formatDate`/
@@ -48,6 +54,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as DropdownMenu from './DropdownMenu.js';
 import { ChevronDown, ChevronUp, ChevronRight, Settings, EyeOff, Filter, RotateCcw, ArrowUp, ArrowDown, Layers, X, GripVertical, Download } from 'lucide-react';
 import { Button } from './Button.js';
+import { SearchInput } from './SearchInput.js';
 import { useViewPreferences, type ViewPreferencesAdapter } from '../viewPreferences.js';
 import { useIsMobile } from '../useIsMobile.js';
 import { formatDate, formatDateTime, formatFileStamp, type DateInput } from '../format.js';
@@ -159,6 +166,14 @@ interface DataTableProps<T, K extends string | number> {
   exportable?: boolean;
   /** Dateiname ohne Endung, ergänzt um einen Zeitstempel. Default: `listId`. */
   exportFileName?: string;
+  /**
+   * Suchfeld über der Tabelle (ab 2.2.0). Sucht in allen Spalten, auch
+   * ausgeblendeten, so wie die Werte angezeigt werden (siehe {@link filterRowsBySearch}).
+   * Default `false`, damit Apps mit eigener Suche über der Tabelle kein zweites Feld bekommen.
+   */
+  searchable?: boolean;
+  /** Platzhalter des Suchfelds. Default „Suchen …“. */
+  searchPlaceholder?: string;
 }
 
 // ─── Default-Prefs aus den Column-Definitionen ───────────────────────────────
@@ -232,6 +247,45 @@ export function formatCellValue<T>(col: ColumnDef<T>, row: T): string {
   }
   return String(v ?? '');
 }
+
+// ─── Suche ───────────────────────────────────────────────────────────────────
+
+/** Klein, ohne Akzente, ß als ss: „Müller“ findet „muller“ und „MÜLLER“. */
+export function normalizeSearchText(s: string): string {
+  return s.toLocaleLowerCase('de-DE').normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss');
+}
+
+/** Ein Spaltenwert so, wie man ihn liest: Datum formatiert, Codes eines
+ *  multi-select-Filters als Beschriftung, `true` als `labelTrue` eines boolean-Filters. */
+function searchTextOf<T>(col: ColumnDef<T>, row: T): string {
+  const v = col.accessor(row);
+  if (v == null || v === '') return '';
+  if (typeof v === 'boolean') return v && col.filter?.type === 'boolean' ? col.filter.labelTrue ?? '' : '';
+  if (isDateColumn(col, v)) return formatCellValue(col, row);
+  const options = col.filter?.type === 'multi-select' ? col.filter.options : null;
+  const label = (x: unknown): string => options?.find((o) => o.value === String(x))?.label ?? String(x);
+  return Array.isArray(v) ? v.map(label).join(' ') : label(v);
+}
+
+/** Alle Spalten einer Zeile als ein normalisierter Suchtext, auch ausgeblendete. */
+export function rowSearchText<T>(columns: ColumnDef<T>[], row: T): string {
+  return normalizeSearchText(columns.map((c) => searchTextOf(c, row)).filter(Boolean).join(' \u0001 '));
+}
+
+/** Zeilen, in denen jedes Wort der Suche irgendwo vorkommt. Leere Suche: alle Zeilen. */
+export function filterRowsBySearch<T>(rows: T[], columns: ColumnDef<T>[], query: string): T[] {
+  const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return rows;
+  return rows.filter((r) => {
+    const text = rowSearchText(columns, r);
+    return terms.every((t) => text.includes(t));
+  });
+}
+
+/** Suchbegriff je `listId` für die laufende Seite: nach dem Sprung auf eine
+ *  Detailseite und zurück steht die Suche noch da. Bewusst nicht in den
+ *  gespeicherten Ansichten — eine Tage später noch aktive Suche verwirrt. */
+const rememberedSearch = new Map<string, string>();
 
 // ─── Export ──────────────────────────────────────────────────────────────────
 
@@ -475,12 +529,20 @@ export function collectAllGroupKeys<T>(
 
 export function DataTable<T, K extends string | number>({
   listId, rows, columns, rowKey, onRowClick, selection, initialPrefs, footer, groupsDefaultExpanded, persistence,
-  exportable = true, exportFileName,
+  exportable = true, exportFileName, searchable = false, searchPlaceholder = 'Suchen …',
 }: DataTableProps<T, K>): React.ReactElement {
   const defaultPrefs = useMemo(() => defaultPrefsFor(columns, initialPrefs), [columns, initialPrefs]);
   const [prefs, setPrefs, reset] = useViewPreferences<ViewPrefs>(listId, defaultPrefs, persistence);
   // Karten-Reflow statt Grid — siehe Doc-Header.
   const isMobile = useIsMobile();
+
+  // Suche: bleibt beim Wechsel der `listId` stehen (z. B. Umschalter „Laufend/Alle“).
+  const [search, setSearchState] = useState(() => (searchable ? rememberedSearch.get(listId) ?? '' : ''));
+  const query = searchable ? search : '';
+  const setSearch = (v: string): void => {
+    setSearchState(v);
+    if (v) rememberedSearch.set(listId, v); else rememberedSearch.delete(listId);
+  };
 
   // Expanded-Gruppen sind bewusst NICHT in den ViewPrefs — User-Experience-
   // Entscheidung: jeder Besuch der Liste startet mit allen Gruppen zugeklappt
@@ -538,8 +600,9 @@ export function DataTable<T, K extends string | number>({
   }, [columns, effectiveOrder, prefs.columnVisibility]);
 
   // Sortierung + Filterung clientseitig.
+  const searchedRows = useMemo(() => filterRowsBySearch(rows, columns, query), [rows, columns, query]);
   const sortedFilteredRows = useMemo(() => {
-    let out = rows;
+    let out = searchedRows;
     // Filter
     for (const col of columns) {
       const f = prefs.filters[col.id];
@@ -585,7 +648,7 @@ export function DataTable<T, K extends string | number>({
       }
     }
     return out;
-  }, [rows, columns, prefs.filters, prefs.sort]);
+  }, [searchedRows, columns, prefs.filters, prefs.sort]);
 
   // ── Selection ────────────────────────────────────────────────────────────
   const allSelected = !!selection && sortedFilteredRows.length > 0
@@ -733,7 +796,28 @@ export function DataTable<T, K extends string | number>({
 
   return (
     // `data-efa-list`/`data-efa-row`: Test-Markierungen für den Klicktest von efa studio.
-    <div className="border border-[var(--color-border)]" data-efa-list={listId}>
+    // Ecken wie `Card` (`rounded-md`); `overflow-hidden` schneidet Kopf- und Fußzeile
+    // mit ab. Menüs und Popover hängen im Portal und bleiben davon unberührt.
+    <div className="border border-[var(--color-border)] rounded-md overflow-hidden" data-efa-list={listId}>
+      {searchable && (
+        <div
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 border-b border-[var(--color-border)]"
+          style={{ background: 'var(--color-surface)' }}
+        >
+          <SearchInput
+            value={search}
+            onValueChange={setSearch}
+            placeholder={searchPlaceholder}
+            aria-label="In der Liste suchen"
+            className="w-full sm:w-80"
+          />
+          {query.trim() !== '' && (
+            <span className="text-xs text-[var(--color-text-muted)]" role="status">
+              {sortedFilteredRows.length} von {rows.length} gefunden
+            </span>
+          )}
+        </div>
+      )}
       {/* Obere Scrollleiste: Spiegel der unteren, nur wenn das Grid überbreit ist. */}
       <TopScrollbar targetRef={containerRef} measureRef={headerRef} enabled={!isMobile} />
       {/* overflow-x-auto: ein zu breites Grid scrollt IN SICH statt das ganze
@@ -898,7 +982,7 @@ export function DataTable<T, K extends string | number>({
         {/* Rows (ggf. gruppiert) */}
         {sortedFilteredRows.length === 0 ? (
           <div className="px-3 py-8 text-center text-sm text-[var(--color-text-muted)]">
-            Keine Einträge
+            {query.trim() !== '' && rows.length > 0 ? `Keine Treffer für „${query.trim()}“` : 'Keine Einträge'}
           </div>
         ) : (
           buildRenderItems(sortedFilteredRows, groupBy, columnsById, expandedGroups).map((item, idx) => {
