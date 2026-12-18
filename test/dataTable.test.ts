@@ -10,6 +10,7 @@ import {
   MAX_COLUMN_WIDTH,
   MIN_COLUMN_WIDTH,
   MIN_FLEX_COLUMN_WIDTH,
+  SELECTION_COLUMN_WIDTH,
   reconcileOrder,
   reorderColumns,
   groupLabelOf,
@@ -184,7 +185,7 @@ describe('gridTemplateFor', () => {
 
   it('nimmt ohne gezogene Breiten die Code-Defaults', () => {
     expect(gridTemplateFor(cols, {}, false)).toBe(`minmax(${MIN_FLEX_COLUMN_WIDTH}px, 1fr) 120px 40px`);
-    expect(gridTemplateFor(cols, undefined, true)).toBe(`36px minmax(${MIN_FLEX_COLUMN_WIDTH}px, 1fr) 120px 40px`);
+    expect(gridTemplateFor(cols, undefined, true)).toBe(`${SELECTION_COLUMN_WIDTH}px minmax(${MIN_FLEX_COLUMN_WIDTH}px, 1fr) 120px 40px`);
   });
 
   it('flexible Spalten bekommen eine Untergrenze, damit sie neben breiten festen Spalten nicht auf 0 schrumpfen', () => {

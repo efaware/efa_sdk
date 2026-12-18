@@ -74,6 +74,16 @@ const EMPTY_GROUP_LABEL = '– ohne –';
 const SMALL_CONTROL_RADIUS = 'var(--border-radius-sm)';
 const CHECKBOX_RADIUS = 'min(var(--border-radius-sm), 4px)';
 
+/** Breite der Auswahlspalte (Desktop). Breit genug, dass zwischen Checkbox und erster Spalte Luft bleibt. */
+export const SELECTION_COLUMN_WIDTH = 48;
+
+/**
+ * Klickfläche der Auswahl-Checkbox (Desktop): die ganze Zelle samt Zeilenrand links, oben und unten.
+ * Ein knapper Fehlklick neben der Checkbox schaltet die Auswahl um, statt `onRowClick` auszulösen.
+ */
+const SELECTION_CELL_CLASS = 'flex items-center self-stretch -my-2 py-2 -ml-3 pl-3 cursor-pointer';
+const SELECTION_CHECKBOX_CLASS = 'w-[18px] h-[18px] cursor-pointer';
+
 // ─── Typen ────────────────────────────────────────────────────────────────────
 
 export type FilterDef =
@@ -390,7 +400,7 @@ export function gridTemplateFor<T>(
   hasSelection: boolean,
 ): string {
   const cols: string[] = [];
-  if (hasSelection) cols.push('36px');
+  if (hasSelection) cols.push(`${SELECTION_COLUMN_WIDTH}px`);
   visibleColumns.forEach((c) => {
     const w = columnWidths?.[c.id];
     cols.push(typeof w === 'number' && Number.isFinite(w) ? `${clampColumnWidth(w)}px` : withFlexMinimum(c.width ?? '1fr'));
@@ -881,12 +891,15 @@ export function DataTable<T, K extends string | number>({
             style={{ gridTemplateColumns: 'var(--dt-cols)', background: 'var(--color-surface-raised)' }}
           >
             {selection && (
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={toggleAll}
-                aria-label="Alle auswählen"
-              />
+              <label className={SELECTION_CELL_CLASS}>
+                <input
+                  type="checkbox"
+                  className={SELECTION_CHECKBOX_CLASS}
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  aria-label="Alle auswählen"
+                />
+              </label>
             )}
             {visibleColumns.map((col) => {
               const activeSort = prefs.sort?.columnId === col.id ? prefs.sort.direction : null;
@@ -1071,13 +1084,15 @@ export function DataTable<T, K extends string | number>({
                 onClick={() => onRowClick?.(row)}
               >
                 {selection && (
-                  <input
-                    type="checkbox"
-                    checked={isChecked}
-                    onChange={() => toggleOne(key)}
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label="Zeile auswählen"
-                  />
+                  <label className={SELECTION_CELL_CLASS} onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      className={SELECTION_CHECKBOX_CLASS}
+                      checked={isChecked}
+                      onChange={() => toggleOne(key)}
+                      aria-label="Zeile auswählen"
+                    />
+                  </label>
                 )}
                 {visibleColumns.map((col) => (
                   <div key={col.id} className="min-w-0 truncate">
