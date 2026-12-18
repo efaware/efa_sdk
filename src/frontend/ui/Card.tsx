@@ -24,12 +24,13 @@ export function Card({ title, description, actions, footer, padding = 'md', clas
   return (
     <section className={`rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] ${className}`}>
       {hasHead && (
-        <div className={`flex items-start justify-between gap-3 ${padding === 'sm' ? 'px-3 pt-3' : 'px-4 pt-4'} ${children && padding === 'none' ? 'pb-3' : ''}`}>
-          <div className="min-w-0">
+        <div className={`flex flex-wrap items-start justify-between gap-x-3 gap-y-2 ${padding === 'sm' ? 'px-3 pt-3' : 'px-4 pt-4'} ${children && padding === 'none' ? 'pb-3' : ''}`}>
+          <div className="min-w-0 flex-1 basis-48">
             {title && <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">{title}</h3>}
             {description && <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{description}</p>}
           </div>
-          {actions && <div className="shrink-0 flex items-center gap-2">{actions}</div>}
+          {/* Passt die Aktion nicht neben den Titel (schmaler Bildschirm), rutscht sie darunter und bricht selbst um, statt den Titel zu überdecken. */}
+          {actions && <div className="flex flex-wrap items-center gap-2 max-w-full">{actions}</div>}
         </div>
       )}
       {children && <div className={`${PAD[padding]} ${hasHead && padding !== 'none' ? 'pt-3' : ''}`}>{children}</div>}
