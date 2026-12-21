@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.26.0
+efa-app-template-version: 1.26.1
 
 ## What this is
 
@@ -161,6 +161,28 @@ serves it. Both Dockerfiles set `NODE_ENV=production`, so a built image never se
 even when an older `.env` still carries `ENVIRONMENT=development`. `.env.example` ships
 `ENVIRONMENT=production`, and the frontend nginx answers `/dev/` with 404. Locally
 `/dev/token` is reached only through `npm run dev` (Vite proxy). Never loosen this check.
+
+### Zugangsdaten fremder Dienste nie in die `.env` (Pflicht, seit 21.12.2026)
+
+API-Keys, Tokens, Passwörter und Client-Secrets, mit denen die App einen fremden Dienst
+anspricht (ERP, Hausverwaltungssoftware, Mailserver, KI-Key aus dem Portal), sind
+**Einstellungen der App**, keine Umgebungsvariablen:
+
+- Ein Admin trägt sie auf der Einstellungsseite hinter dem Zahnrad ein (Eingabe mit
+  `SecretInput`, siehe „API-Keys / Passwörter“). Gespeichert in der App-DB, verschlüsselt mit
+  Node `crypto` (AES-256-GCM). Nur der Schlüssel dafür ist Technik und steht in der `.env`.
+- Die API gibt den Wert nie zurück, nur „gesetzt: Ja/Nein“ und wann und von wem. Setzen und
+  Entfernen nur mit Admin-Recht, protokolliert ohne den Wert.
+- Wo der Dienst es erlaubt: den Zugang vor dem Speichern mit einer lesenden Anfrage prüfen
+  und nur ein gültiges Token speichern; dazu „Verbindung prüfen“ und „Entfernen“.
+- **Nie** als Variable in `.env`/`.env.example` (auch nicht leer oder mit `# @pflicht`),
+  nie als Deploy-Override, nie fest im Code, nie im Chat erfragen. Fehlt der Zugang, zeigt die
+  App einen Hinweis auf die Einstellungen (oder arbeitet mit Testdaten), statt zu scheitern.
+- Bestands-Apps mit solchen Variablen ziehen sie beim nächsten Anfassen in die Einstellungen
+  um und entfernen sie aus `.env.example`.
+
+Grund: Die `.env` schreibt der Deployer bei jedem Update neu, ändern geht nur mit
+Server-Zugriff, und Werte darin landen im Klartext auf der Platte und in Backups.
 
 ### CI/CD ist nicht deine Aufgabe — außer der User verlangt es ausdrücklich
 Eine App braucht für efa one **keine CI/CD-Pipeline**. Die einzige Voraussetzung fürs

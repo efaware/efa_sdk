@@ -2,6 +2,16 @@
 
 All notable changes to this template will be documented here.
 
+## [1.26.1] - 2026-12-21
+
+### Changed
+
+- **Regel geschärft:** Zugangsdaten fremder Dienste (API-Keys, Tokens, Passwörter) nie in die `.env`, sondern als verschlüsselte Einstellung der App hinter dem Zahnrad (`CLAUDE.md` → „Zugangsdaten fremder Dienste nie in die `.env`“). Anlass: eine App hatte ihr Token für die Hausverwaltungssoftware als Variable in der `.env`.
+
+### Upgrade für bestehende Apps
+
+`.env.example` nach API-Keys, Tokens und Passwörtern fremder Dienste durchsehen. Jede solche Variable wird eine Einstellung (verschlüsselt in der App-DB, Eingabe mit `SecretInput`, nur „gesetzt: Ja/Nein“ zurück) und fliegt aus `.env.example`. Ohne solche Variablen ist nichts zu tun.
+
 ## [1.26.0] - 2026-12-11
 
 ### Changed
