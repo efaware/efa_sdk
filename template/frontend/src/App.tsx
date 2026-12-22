@@ -36,7 +36,10 @@ function InnerApp() {
   // (shareable, bookmarkable, survives F5) and opens the app right there when someone
   // follows the link. HashRouter is required for that: the kernel hands the inner path
   // to the iframe as a hash (`/apps/<serviceKey>/#/<path>`).
-  useEffect(() => { notifyRouteChange(location.pathname); }, [location.pathname]);
+  // Always with `location.search`: tabs and filters live there (`useUrlState`), and after a
+  // browser reload the kernel reopens exactly the reported address.
+  const route = location.pathname + location.search;
+  useEffect(() => { notifyRouteChange(route); }, [route]);
 
   // Declare to Converge that this app has a settings page.
   // Only sent once auth is ready and the user is a platform admin — non-admins

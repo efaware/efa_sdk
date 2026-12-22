@@ -32,4 +32,11 @@ describe('App – Routenmeldung an den Kernel', () => {
     render(<App />);
     await waitFor(() => expect(notifyRouteChange).toHaveBeenCalledWith('/vertrag/V-2026-0042/'));
   });
+
+  it('meldet Reiter und Filter mit, damit das Aktualisieren an derselben Stelle bleibt', async () => {
+    window.location.hash = '#/vertrag/V-2026-0042/?tab=termine';
+    const { default: App } = await import('../App');
+    render(<App />);
+    await waitFor(() => expect(notifyRouteChange).toHaveBeenCalledWith('/vertrag/V-2026-0042/?tab=termine'));
+  });
 });
