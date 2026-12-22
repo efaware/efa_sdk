@@ -43,6 +43,8 @@ const perFileThresholds = {
   'src/backend/health.ts': { lines: 100, statements: 100, functions: 100, branches: 50 },
   // Ratchet Auth-Handshake (CONVERGE_AUTH_REQUEST): Ist L 87.8 / S 85.1 / F 76 / B 80.4.
   'src/frontend/ipc.ts': { lines: 87, statements: 84, functions: 75, branches: 79 },
+  // Reiter und Filter in der Adresse (2.3.0). Ist: 100 % in allen vier.
+  'src/frontend/urlState.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
   'src/frontend/viewPreferences.ts': { lines: 25, statements: 22, functions: 35, branches: 28 },
   // Ratchet Export (1.22.0): Ist L 28.2 / S 28.7 / F 21.7 / B 27.7.
   'src/frontend/ui/DataTable.tsx': { lines: 28, statements: 28, functions: 21, branches: 27 },

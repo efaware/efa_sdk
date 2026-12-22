@@ -1,6 +1,6 @@
 {
   "name": "@efa-one/sdk",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "description": "Offizielles SDK für efa-one-Apps: Auth/Session, Service-Discovery, Gateway-Client, Audit/Reporting/Mail/Notifications, Permission- und Capability-Registrierung sowie das Frontend-IPC-/i18n-Toolkit.",
   "license": "Apache-2.0",
   "type": "commonjs",
@@ -64,7 +64,8 @@
     "pg": ">=8",
     "react": ">=18",
     "react-dom": ">=18",
-    "react-i18next": ">=13"
+    "react-i18next": ">=13",
+    "react-router-dom": ">=6.4"
   },
   "peerDependenciesMeta": {
     "express": {
@@ -89,6 +90,9 @@
       "optional": true
     },
     "react-i18next": {
+      "optional": true
+    },
+    "react-router-dom": {
       "optional": true
     },
     "@radix-ui/react-dialog": {
@@ -129,6 +133,7 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-i18next": "^13.5.0",
+    "react-router-dom": "^7.18.7",
     "supertest": "^7.2.2",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.67.0",

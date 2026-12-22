@@ -2,6 +2,16 @@
 
 All notable changes to this template will be documented here.
 
+## [1.27.0] - 2026-12-22
+
+### Changed
+
+- **Zurück und Aktualisieren landen auf derselben Ansicht.** `App.tsx` meldet dem Kernel Pfad und `location.search`; Reiter und Filter stehen über `useUrlState` (`@efa-one/sdk/frontend/urlState`, SDK ≥ 2.3.0) in der Adresse. Vorher öffnete das Aktualisieren des Browserfensters den ersten Reiter. Der Zurück-Button im efa-Header führt unverändert zur Übersicht und von dort zum Dashboard. Regel: `CLAUDE.md` → „Sprechende URLs und Detailseiten“.
+
+### Upgrade für bestehende Apps
+
+In `App.tsx` `const route = location.pathname + location.search; useEffect(() => { notifyRouteChange(route); }, [route]);`. `@efa-one/sdk` auf ≥ 2.3.0 heben und Reiter, Filter und Umschalter der Seiten von `useState` auf `useUrlState` umstellen. Keine Kernel-Änderung, keine Reihenfolge beim Ausrollen.
+
 ## [1.26.1] - 2026-12-21
 
 ### Changed

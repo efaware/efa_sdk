@@ -229,7 +229,11 @@ export function navigateToApp(serviceKey: string, options?: { path?: string }): 
  *
  * Call from a router location effect, e.g. with react-router:
  *   const location = useLocation();
- *   useEffect(() => { notifyRouteChange(location.pathname); }, [location.pathname]);
+ *   const route = location.pathname + location.search;
+ *   useEffect(() => { notifyRouteChange(route); }, [route]);
+ *
+ * Include `location.search`: tabs and filters live there (`useUrlState`), and after a
+ * browser reload the kernel reopens exactly the reported address.
  */
 export function notifyRouteChange(path: string): void {
   if (!isEmbedded()) return;

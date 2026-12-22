@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.26.1
+efa-app-template-version: 1.27.0
 
 ## What this is
 
@@ -680,7 +680,8 @@ Eine App ist „fachlich vollständig" wenn:
 - bei Frage 0 = (b): für jedes genannte Ding Übersicht (`DataTable`), Einzelansicht
   (Detailseite unter `/<kürzel>/<nummer>/`, bei kleinen Einträgen `RecordDialog`) und
   Speichern in der App-Datenbank existieren
-- jede Seite hat einen sprechenden Pfad und übersteht F5 (`HashRouter` + `notifyRouteChange`)
+- jede Seite hat einen sprechenden Pfad; Browser-Zurück und Aktualisieren landen auf derselben Ansicht
+  samt Reiter und Filter (`HashRouter` + `notifyRouteChange` + `useUrlState`)
 - bei Frage 0 = (c): Vorgangs-Tabelle + Verlaufsübersicht existieren
 - alle 9 Pflichtfragen in `docs/intake.md` Status ≥ `✅ beantwortet` haben (oder bei
   Frage 0 = (a) begründet `↪ entfällt`)
@@ -967,7 +968,7 @@ Ein Geschäftsobjekt öffnet sich deshalb auf einer **eigenen Seite unter seiner
 nicht in einem Dialog. Beispiel: Geschäftspartner unter `/bp/0000010100/`.
 
 **Technik (liefert das Template, nicht ändern):** `HashRouter` plus
-`notifyRouteChange(location.pathname)` in `App.tsx`. Der Kernel zeigt die innere Route als
+`notifyRouteChange(location.pathname + location.search)` in `App.tsx`. Der Kernel zeigt die innere Route als
 `https://<instanz>/#/app/<serviceKey>/<pfad>` in seiner Adresszeile, öffnet die App beim
 Aufruf des Links direkt dort und reicht den Pfad als Hash ins iframe
 (`/apps/<serviceKey>/#/<pfad>`). Ein `BrowserRouter` verliert den Pfad, und ohne
@@ -991,8 +992,25 @@ Der Widget-Pfad einer Kachel lautet entsprechend `#/widget`.
   die Nummer bekommt das Backend einen Endpunkt `GET /api/<objekte>/by-number/:nummer`.
 - Alle Pfade an **einer** Stelle (`frontend/src/lib/routes.ts`) als Funktionen
   (`partnerPath(nummer)`); kein Pfad als String-Literal in Komponenten.
-- Nach F5 auf jeder Seite steht dieselbe Seite wieder da. Filter oder Reiter dürfen,
-  müssen aber nicht in die URL.
+
+**Zurück und Aktualisieren (Pflicht, seit 22.12.2026):** Nach dem Aktualisieren des Browserfensters
+und nach Browser-Zurück steht dieselbe Ansicht wieder da: gleiche Seite, gleicher Reiter,
+gleicher Filter. Niemand landet plötzlich woanders.
+
+- Reiter, Filter und Umschalter einer Seite stehen in der Adresse (`?tab=…`, `?umfang=…`), nie nur
+  in `useState`: `useUrlState` aus `@efa-one/sdk/frontend/urlState` (ab SDK 2.3.0). Der Hook setzt mit
+  `replace`, ein Reiterwechsel ist also kein eigener Schritt im Verlauf.
+- `notifyRouteChange` meldet Pfad **und** `location.search`. Der Kernel öffnet nach dem Aktualisieren
+  nur die gemeldete Adresse; ohne `search` fällt die Seite auf den ersten Reiter zurück.
+- Was eine Seite anzeigt, liest sie aus Pfad und Adresse, nie aus dem Zustand der vorigen Seite.
+- Der Zurück-Button im efa-Header ist davon ausgenommen: Er führt weiter zur Übersicht der App und
+  von dort zum Dashboard (siehe „CONVERGE_GO_BACK“).
+- Nicht in die Adresse: offene Dialoge, ungespeicherte Eingaben und personenbezogene Suchbegriffe.
+
+```tsx
+import { useUrlState } from '@efa-one/sdk/frontend/urlState';
+const [tab, setTab] = useUrlState('tab', 'ueberblick', ['ueberblick', 'termine'] as const);
+```
 
 **Wann Seite, wann Dialog:**
 
@@ -1012,8 +1030,8 @@ Der Widget-Pfad einer Kachel lautet entsprechend `#/widget`.
    „Speichern". Kein Auto-Save.
 3. „+ Neu" in der Übersicht navigiert auf `/<kürzel>/neu/`. Nach dem Anlegen
    `navigate(<neuer Pfad>, { replace: true })`, damit „Zurück" nicht im leeren Formular landet.
-4. Zurück führt über den Kernel-Pfeil (`CONVERGE_GO_BACK` → `navigate('/')`) zur Übersicht.
-   Kein eigener Zurück-Button.
+4. Der Zurück-Button im efa-Header führt (`CONVERGE_GO_BACK` → `navigate('/')`) zur Übersicht,
+   Browser-Zurück auf die Ansicht davor. Kein eigener Zurück-Button.
 5. Unbekannte Nummer → `EmptyState` „<Objekt> <nummer> nicht gefunden" mit Button zur
    Übersicht. Kurzform der Nummer (`/bp/10100/`) auf die volle Form ersetzen
    (`replace: true`), nicht doppelt laden.
@@ -1651,7 +1669,7 @@ JWT-Caching.
 ## efa-one IPC – Navigation
 
 Die Template-`App.tsx` implementiert das korrekte zweistufige Navigationsprotokoll und
-meldet jede innere Route per `notifyRouteChange` an den Kernel (sprechende URLs, siehe
+meldet jede innere Route samt Reiter und Filter per `notifyRouteChange` an den Kernel (sprechende URLs, siehe
 „Sprechende URLs und Detailseiten"):
 
 ### CONVERGE_GO_BACK (zweistufig – NICHT direkt `sendAtStart` aufrufen)
