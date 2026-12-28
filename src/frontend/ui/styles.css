@@ -44,6 +44,24 @@
 .signal-text-success { color: var(--color-success-text); }
 .signal-text-primary { color: var(--color-primary-text); }
 
+/* ── Handy und Tablet ────────────────────────────────────────────
+ * Gilt für die ganze App, auch für Felder ohne SDK-Komponente. Safe Areas (Notch,
+ * Home-Indikator) gleicht der Kernel um den App-Rahmen herum aus. */
+html {
+  /* Kein Zoom beim Doppeltippen; Aufziehen mit zwei Fingern bleibt. */
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+/* iOS zoomt beim Antippen in Felder unter 16 px hinein und nicht wieder heraus.
+ * `:root` davor schlägt eine einzelne Klasse wie `text-sm` auch in Tailwind 3. */
+@supports (-webkit-touch-callout: none) {
+  :root input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  :root select,
+  :root textarea {
+    font-size: 16px;
+  }
+}
+
 /* ── Badge utilities ─────────────────────────────────────────── */
 .badge {
   display: inline-flex;
@@ -234,7 +252,7 @@
  * `pointer-events: auto`: ein offener Dialog sperrt sonst Klicks außerhalb. */
 .toast-region {
   position: fixed;
-  inset: auto 16px 16px auto;
+  inset: auto 16px calc(16px + env(safe-area-inset-bottom, 0px)) auto;
   margin: 0;
   padding: 0;
   border: 0;

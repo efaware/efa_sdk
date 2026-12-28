@@ -530,6 +530,13 @@ The CSS variables `--radix-dropdown-menu-content-available-height` (and `-width`
 An app may keep its own `@radix-ui/*` overlays (select, alert dialog): one that opens above an SDK
 dialog owns click, focus and Escape until it closes.
 
+**2.5.0 — phones and tablets.** `ui/styles.css` now also covers the app's own markup: no zoom on
+double tap (pinch zoom stays), and on iOS every text field, select and textarea is 16 px, so Safari
+no longer zooms in on focus. Toasts stay above the home indicator. Notch and home indicator around an
+embedded app are handled by the kernel. Apps get this with the version bump, there is nothing to
+change. Remove your own `maximum-scale=1` or `user-scalable=no` from `index.html`, they block pinch zoom.
+A field that is meant to be larger needs its size as an inline `style`, a class such as `text-2xl` loses.
+
 ## License
 
 [Apache-2.0](./LICENSE) — permissive with a patent grant, so customers and partners
