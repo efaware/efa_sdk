@@ -547,7 +547,7 @@ Also in 2.5.0, all optional and without a kernel change:
 - **`DataTable`:** `selection.isSelectable(row)` leaves rows without a checkbox and out of “Alle”;
   `rowStyle(row)` adds a style per row and to the header of the group that contains it.
 - **`Dialog`:** `headerExtra` (fixed area below the title, for example `Tabs`), `height="fill"` (fixed
-  height, no jump between tabs), `size="6xl"`. A dialog above another dialog now dims the lower one.
+  height, no jump between tabs), `size="6xl"`. A dialog above another dialog now dims the lower one. The footer wraps on narrow screens.
 - **`Tabs`:** `hasError` per item shows a red dot.
 
 An app that switches to 8/12/16 px sets the three tokens and then checks its own classes: buttons and

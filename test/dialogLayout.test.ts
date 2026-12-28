@@ -45,4 +45,8 @@ describe('Dialog – Aufbau', () => {
     expect(classOf(html, 'i')).toContain('z-50');
     expect(classOf(html, 'section')).toContain('z-50');
   });
+
+  it('Fußzeile bricht um, damit auf dem Handy kein Knopf aus dem Dialog ragt', () => {
+    expect(render({ footer: 'KNÖPFE' })).toMatch(/class="[^"]*flex-wrap[^"]*"[^>]*>KNÖPFE/);
+  });
 });

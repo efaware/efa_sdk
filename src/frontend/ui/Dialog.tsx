@@ -195,7 +195,7 @@ export function Dialog({ open, onOpenChange, trigger, title, description, header
 
           {/* Footer */}
           {footer && (
-            <div ref={footerRef} className={`shrink-0 flex items-center justify-end gap-2 px-5 pb-5 ${phone.footer}`}>
+            <div ref={footerRef} className={`shrink-0 flex flex-wrap items-center justify-end gap-2 px-5 pb-5 ${phone.footer}`}>
               {footer}
             </div>
           )}
