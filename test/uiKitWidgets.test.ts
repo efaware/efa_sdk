@@ -194,6 +194,8 @@ describe('FileDropzone', () => {
 
   it('rendert ein beschriftetes Dateifeld', () => {
     const out = html(h(FileDropzone, { id: 'up', onFiles: () => {}, accept: '.pdf', multiple: true, hint: 'PDF, höchstens 20 MB' }));
+    // Das sr-only-Feld gehört zur Fläche, sonst bezieht es sich auf den Dialog drumherum.
+    expect(out).toMatch(/^<label[^>]*class="relative /);
     expect(out).toContain('type="file"');
     expect(out).toContain('for="up"');
     expect(out).toContain('accept=".pdf"');

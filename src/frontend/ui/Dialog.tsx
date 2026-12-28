@@ -153,8 +153,9 @@ export function Dialog({ open, onOpenChange, trigger, title, description, header
           Inhaltshöhe überhaupt möglich). Mit `height="fill"` ist die Höhe fest,
           dort darf er wachsen.
 
-          `overflow-hidden`: Scrollleiste und getönte Fußzeilen ragen nicht über die
-          runden Ecken. Menüs und Listen des Kits hängen im Portal oder im Top-Layer.
+          `overflow-clip`: Scrollleiste und getönte Fußzeilen ragen nicht über die
+          runden Ecken. Nicht `overflow-hidden`: das macht den Dialog zum Scroll-Container,
+          und der Fokus auf ein `sr-only`-Feld weiter unten schiebt Titel und X hinaus. Menüs und Listen des Kits hängen im Portal oder im Top-Layer.
         */}
         <DialogPrimitive.Content
           {...dataAttributes}
@@ -162,7 +163,7 @@ export function Dialog({ open, onOpenChange, trigger, title, description, header
           onOpenAutoFocus={onOpenAutoFocus}
           onEscapeKeyDown={guardDialogEscape}
           onInteractOutside={guardDialogOutside}
-          className={`fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 ${dialogWidthClass(size)} flex flex-col max-h-[90dvh] ${height === 'fill' ? 'h-[min(90dvh,52rem)]' : ''} overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] shadow-lg focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 ${phone.content}`}
+          className={`fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 ${dialogWidthClass(size)} flex flex-col max-h-[90dvh] ${height === 'fill' ? 'h-[min(90dvh,52rem)]' : ''} overflow-clip rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] shadow-lg focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 ${phone.content}`}
         >
           {/* Header */}
           <div className="shrink-0 border-b border-[var(--color-border)]">

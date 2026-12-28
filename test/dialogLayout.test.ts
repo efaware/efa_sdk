@@ -37,7 +37,9 @@ describe('Dialog – Aufbau', () => {
   });
 
   it('schneidet den Inhalt an den runden Ecken ab', () => {
-    expect(classOf(render(), 'section')).toEqual(expect.arrayContaining(['rounded-lg', 'overflow-hidden']));
+    expect(classOf(render(), 'section')).toEqual(expect.arrayContaining(['rounded-lg', 'overflow-clip']));
+    // Als Scroll-Container schöbe der Fokus auf ein sr-only-Feld Titel und X aus dem Bild.
+    expect(classOf(render(), 'section')).not.toContain('overflow-hidden');
   });
 
   it('Abdunklung und Inhalt liegen auf einer Ebene, damit ein Dialog darüber den unteren abdunkelt', () => {

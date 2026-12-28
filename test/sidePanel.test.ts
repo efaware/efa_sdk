@@ -65,6 +65,7 @@ describe('SidePanel', () => {
     expect(sidePanelClass('lg')).toContain('md:w-[44rem]');
     expect(sidePanelClass('lg')).toMatch(/fixed inset-y-0 right-0 z-40 w-full/);
     // Mobil randlos und eckig, sonst rund an der freien Kante.
-    expect(sidePanelClass()).toContain('overflow-hidden md:rounded-l-lg');
+    expect(sidePanelClass()).toContain('overflow-clip md:rounded-l-lg');
+    expect(sidePanelClass()).not.toContain('overflow-hidden');
   });
 });
