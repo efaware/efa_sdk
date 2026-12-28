@@ -5,7 +5,7 @@ import { computePlacement, watchPosition } from '../src/frontend/ui/anchor';
 import { nextByKey, nextByText, trackKeyboard } from '../src/frontend/ui/menuPrimitive';
 import { tabbables } from '../src/frontend/ui/layer';
 import { Slot, composeHandlers, endsAnimation, mergeProps } from '../src/frontend/ui/slot';
-import { Tooltip, TooltipProvider, isOnTheWay } from '../src/frontend/ui/Tooltip';
+import { Tooltip, TooltipProvider, isOnTheWay, opensInstantly } from '../src/frontend/ui/Tooltip';
 import { Dialog } from '../src/frontend/ui/Dialog';
 import * as DialogPrimitive from '../src/frontend/ui/dialogPrimitive';
 import * as DropdownMenu from '../src/frontend/ui/DropdownMenu';
@@ -140,6 +140,17 @@ describe('isOnTheWay: Zeiger zwischen Auslöser und Tooltip', () => {
     expect(isOnTheWay({ x: 150, y: 110 }, { x: 150, y: 150 }, box)).toBe(true);
     expect(isOnTheWay({ x: 260, y: 148 }, { x: 150, y: 150 }, box)).toBe(false);
     expect(isOnTheWay({ x: 150, y: 170 }, { x: 150, y: 150 }, box)).toBe(false);
+  });
+});
+
+describe('opensInstantly: nächster Tooltip ohne Verzögerung', () => {
+  it('nur kurz nach dem vorigen oder solange der offen ist, mit 0 nie', () => {
+    expect(opensInstantly(true, Infinity, 300)).toBe(true);
+    expect(opensInstantly(false, 299, 300)).toBe(true);
+    expect(opensInstantly(false, 300, 300)).toBe(false);
+    expect(opensInstantly(false, Infinity, 300)).toBe(false);
+    expect(opensInstantly(true, 0, 0)).toBe(false);
+    expect(opensInstantly(false, 0, 0)).toBe(false);
   });
 });
 
