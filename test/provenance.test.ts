@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import express from 'express';
 import { readCookies } from './helpers-cookies';
-import request from 'supertest';
+import request from './helpers/testRequest';
 import type { Response } from 'express';
 import {
   requireRegistryKey,
