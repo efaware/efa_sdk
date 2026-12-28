@@ -57,8 +57,8 @@ jobs:
       matrix:
         dir: ['.', template/backend, template/frontend]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       # Hard-Fail bei HIGH + CRITICAL, aber nur für den Laufzeit-Anteil (--omit=dev), wie im
@@ -78,8 +78,8 @@ jobs:
       matrix:
         dir: ['.', template/backend, template/frontend]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Install (prod only, no scripts)
@@ -126,10 +126,10 @@ jobs:
     name: Dependency rules (template)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: check-deps
@@ -152,7 +152,7 @@ jobs:
     name: Trivy filesystem scan
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.RUNNER_LABEL || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Scannt alle Lockfiles (Root + template/*) sowie die Dockerfiles des Scaffolds.
       # ignore-unfixed: keine Fehlschläge bei CVEs ohne verfügbaren Fix.
       - name: Trivy fs scan
@@ -182,7 +182,7 @@ jobs:
     name: Trivy secret scan (blockierend)
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.RUNNER_LABEL || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Angeglichen an die App-Repos (09/2026): versehentlich eingecheckte Secrets
       # sind selten False-Positives und blockieren deshalb den Merge — anders als
       # der Misconfig-Scan darunter. Vorher lief beides zusammen als report-only,
@@ -200,7 +200,7 @@ jobs:
     name: Trivy misconfig scan (report-only)
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.RUNNER_LABEL || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Prueft die Scaffold-Dockerfiles auf Haertungsluecken (root-User, fehlendes
       # cap_drop, ungepinnte Images). exit-code 0 = report-only: sichtbar machen,
       # ohne jeden Build zu brechen, solange die Container-Haertung noch laeuft.
