@@ -12,6 +12,17 @@ All notable changes to this template will be documented here.
 
 In `frontend/converge-tokens.css` und `frontend/src/index.css` `--border-radius-sm: 8px; --border-radius-md: 12px; --border-radius-lg: 16px;` setzen. Danach die eigenen Klassen durchgehen: Buttons und Felder mit `rounded-md` (oder `rounded`) auf `rounded-sm`, Karten mit `rounded-lg` auf `rounded-md`, eigene Menüs auf `rounded-lg`. Nur die Werte zu tauschen macht aus Feldern Pillen. `@efa-one/sdk` ≥ 2.5.0 ordnet auch `Popover`, `Combobox` und `DateTimeField` richtig zu. Freiwillig: Eine App, die ihre Werte behält, sieht aus wie vorher.
 
+## [1.29.1] - 2026-12-28
+
+### Fixed
+
+- **Startfehler werden wieder gemeldet.** Express 5 ruft den Callback von `app.listen` auch bei einem Fehler auf. Bei belegtem Port stand deshalb „Server started“ im Log, und der Prozess endete ohne Fehlermeldung mit Exit-Code 0. `src/index.ts` meldet den Fehler jetzt und endet mit Exit-Code 1.
+- **`scripts/ts-register.cjs`** löst `./foo.js` auf `foo.ts` auf, wie `tsc` und tsx.
+
+### Upgrade für bestehende Apps
+
+Apps auf Express 5: den Block `if (err) { … }` am Anfang des `app.listen`-Callbacks in `backend/src/index.ts` übernehmen.
+
 ## [1.29.0] - 2026-12-28
 
 ### Changed

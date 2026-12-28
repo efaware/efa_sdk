@@ -536,6 +536,8 @@ no longer zooms in on focus. Toasts stay above the home indicator. Notch and hom
 embedded app are handled by the kernel. Apps get this with the version bump, there is nothing to
 change. Remove your own `maximum-scale=1` or `user-scalable=no` from `index.html`, they block pinch zoom.
 A field that is meant to be larger needs its size as an inline `style`, a class such as `text-2xl` loses.
+Tooltips: `skipDelayDuration={0}` now also keeps the delay when the pointer moves straight from one
+open tooltip to an adjoining trigger.
 
 Also in 2.5.0, all optional and without a kernel change:
 
@@ -545,7 +547,8 @@ Also in 2.5.0, all optional and without a kernel change:
   other control, `Popover` and the `Combobox` list use `lg` like `DropdownMenu`, `SidePanel` is rounded on
   its free edge, `Kbd` is capped at 4 px. `Dialog` and `SidePanel` clip their content at the corners.
 - **`DataTable`:** `selection.isSelectable(row)` leaves rows without a checkbox and out of “Alle”;
-  `rowStyle(row)` adds a style per row and to the header of the group that contains it.
+  `rowStyle(row)` adds a style per row and to the header of the group that contains it. The column and
+  header menus scroll when the window is too low for them, so “Zurücksetzen” stays reachable.
 - **`Dialog`:** `headerExtra` (fixed area below the title, for example `Tabs`), `height="fill"` (fixed
   height, no jump between tabs), `size="6xl"`. A dialog above another dialog now dims the lower one. The footer wraps on narrow screens.
 - **`Tabs`:** `hasError` per item shows a red dot.

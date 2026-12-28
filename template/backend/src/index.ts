@@ -130,7 +130,12 @@ async function startServer(): Promise<void> {
     await seedDefaults();
     // Daten gelöschter Benutzer entfernen (Pflicht, CLAUDE.md → „Gelöschte Benutzer“).
     onUserDeleted(deleteUserData);
-    app.listen(PORT, async () => {
+    app.listen(PORT, async (err?: Error) => {
+      // Express 5 ruft den Callback auch bei einem Startfehler auf, z. B. bei belegtem Port.
+      if (err) {
+        log('error', 'Failed to start server', { err: String(err) });
+        process.exit(1);
+      }
       log('info', `Server started`, { port: PORT, environment: process.env.ENVIRONMENT ?? '(unset)' });
 
       // ── Custom Permissions bei Converge registrieren ─────────────────────

@@ -57,6 +57,14 @@ export function isOnTheWay(point: Point, from: Point, to: Rect): boolean {
   });
 }
 
+/**
+ * Ohne Verzögerung öffnen? Ja, solange ein anderer Tooltip offen oder erst seit weniger als
+ * `skipDelayDuration` ms zu ist. `0` schaltet beides ab, auch bei aneinandergrenzenden Auslösern.
+ */
+export function opensInstantly(otherOpen: boolean, msSinceClosed: number, skipDelayDuration: number): boolean {
+  return skipDelayDuration > 0 && (otherOpen || msSinceClosed < skipDelayDuration);
+}
+
 /** Es ist immer nur ein Tooltip offen; der nächste schließt den vorigen. */
 let closeCurrent: (() => void) | null = null;
 
@@ -136,7 +144,7 @@ export function Tooltip({ content, children, side = 'top', delayDuration }: Tool
     if (hovered.current) return;
     hovered.current = true;
     if (isOpen) return;
-    if (closeCurrent || performance.now() - group.closedAt.current < group.skipDelayDuration) show('instant-open');
+    if (opensInstantly(closeCurrent !== null, performance.now() - group.closedAt.current, group.skipDelayDuration)) show('instant-open');
     else timer.current = setTimeout(() => show('delayed-open'), delayDuration ?? group.delayDuration);
   };
 
