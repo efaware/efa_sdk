@@ -154,7 +154,7 @@ await registerPermissions('efa_myapp', [
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| GET | `/health` | Liveness-Check |
+| GET | `/health` | Liveness-Check, nennt die laufende Version |
 | POST | `/api/auth/exchange` | efa-one-JWT → App-Session-Cookie |
 | POST | `/api/auth/logout` | Session beenden |
 | GET | `/api/openapi.json` | OpenAPI-Spec mit `x-converge`-Block (Kernel-Discovery) |
