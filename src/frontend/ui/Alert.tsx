@@ -78,7 +78,7 @@ export function Alert({ variant = 'error', children, onDismiss, dismissible = tr
           type="button"
           onClick={onDismiss ?? (() => setDismissedKey(contentKey))}
           aria-label="Meldung schließen"
-          className="shrink-0 -mr-1 p-0.5 rounded hover:bg-current/10 transition-colors"
+          className="shrink-0 -mr-1 p-0.5 rounded-sm hover:bg-current/10 transition-colors"
         >
           <X className="w-4 h-4" />
         </button>

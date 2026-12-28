@@ -133,7 +133,7 @@ export function FileDropzone({
         setDragging(false);
         take(e.dataTransfer.files);
       }}
-      className={`flex flex-col items-center justify-center gap-1.5 rounded-md border-2 border-dashed text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-primary)] ${size === 'sm' ? 'px-4 py-4' : 'px-6 py-8'} ${field.disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} ${border} ${className}`}
+      className={`relative flex flex-col items-center justify-center gap-1.5 rounded-md border-2 border-dashed text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-primary)] ${size === 'sm' ? 'px-4 py-4' : 'px-6 py-8'} ${field.disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} ${border} ${className}`}
     >
       <input
         id={inputId}

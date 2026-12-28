@@ -8,6 +8,8 @@ export interface TabItem<K extends string = string> {
   badge?: number | string;
   /** `danger` für Fehlerzahlen, sonst neutral. */
   badgeTone?: 'danger' | 'neutral';
+  /** Roter Punkt: auf diesem Reiter liegt ein Fehler, z. B. ein ungültiges Feld (ab 2.5.0). */
+  hasError?: boolean;
   disabled?: boolean;
 }
 
@@ -40,7 +42,7 @@ export function nextTabKey<K extends string>(items: TabItem<K>[], current: K, ke
   return nextEnabledKey(items, current, key);
 }
 
-/** Reiterleiste für Detailseiten; Pfeiltasten wechseln, Inhalt über `TabPanel`. */
+/** Reiterleiste für Detailseiten, im `Dialog` als `headerExtra`; Pfeiltasten wechseln, Inhalt über `TabPanel`. */
 export function Tabs<K extends string>({ items, value, onChange, ariaLabel, idPrefix, className = '' }: TabsProps<K>) {
   const prefix = idPrefix ?? tabIdPrefix(ariaLabel);
   const refs = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
@@ -103,6 +105,9 @@ export function Tabs<K extends string>({ items, value, onChange, ariaLabel, idPr
                   {t.badge}
                 </span>
               )}
+              {t.hasError && (
+                <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-[var(--color-danger)]" role="img" aria-label="enthält einen Fehler" />
+              )}
             </button>
           );
         })}
@@ -111,7 +116,7 @@ export function Tabs<K extends string>({ items, value, onChange, ariaLabel, idPr
       <div
         aria-hidden
         className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 sm:hidden"
-        style={{ background: 'linear-gradient(to right, transparent, var(--color-background))' }}
+        style={{ background: 'linear-gradient(to right, transparent, var(--efa-tabs-fade, var(--color-background)))' }}
       />
     </div>
   );

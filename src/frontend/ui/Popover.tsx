@@ -101,7 +101,7 @@ export function Popover({
               closeAndRefocus();
             }
           }}
-          className={`z-50 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-lg focus:outline-none ${className}`}
+          className={`z-50 overflow-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-lg focus:outline-none ${className}`}
         >
           {typeof children === 'function' ? children(closeAndRefocus) : children}
         </div>

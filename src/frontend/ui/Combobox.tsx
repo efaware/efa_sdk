@@ -242,7 +242,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           aria-labelledby={aria['aria-label'] ? undefined : inputId}
           {...{ popover: 'manual', [OVERLAY_ATTR]: '' }}
           style={FLOATING_STYLE}
-          className="z-50 max-h-64 overflow-auto rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-lg"
+          className="z-50 max-h-64 overflow-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-lg"
         >
           {loading && (
             <div className="flex items-center gap-2 px-2.5 py-2 text-sm text-[var(--color-text-muted)]">
