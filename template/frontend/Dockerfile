@@ -25,7 +25,7 @@ RUN cd frontend && npx vite build
 # Damit non-root + read-only-Rootfs ohne manuelles Verbiegen (Findings #2/#22).
 # Quelle ghcr.io/nginx/nginx-unprivileged: nginx baut das Image seit 10/2026 nur
 # noch dort; nginxinc/nginx-unprivileged auf Docker Hub blieb auf 1.31.7 stehen.
-FROM ghcr.io/nginx/nginx-unprivileged:alpine@sha256:2f67b750ab262c5821e067286dd0dc1adaee0ee8418fbe4956e751ac614b668a
+FROM ghcr.io/nginx/nginx-unprivileged:alpine@sha256:91ef99031c8597c197829080207d8c44cf057ec0f9bbd3b1bfe5824281b4900c
 
 COPY --from=builder /app/frontend/dist /usr/share/nginx/html
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
