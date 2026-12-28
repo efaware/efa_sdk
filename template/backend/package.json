@@ -35,6 +35,10 @@
   },
   "efa": {
     "dependencyReasons": {},
-    "dependencyExceptions": {}
+    "dependencyExceptions": {},
+    "lockfileMax": {
+      "total": 288,
+      "production": 107
+    }
   }
 }

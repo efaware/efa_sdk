@@ -69,6 +69,12 @@ npm-Paket (auch `devDependencies`) und jedes neue OS-/`apk`-Paket:
    als deprecated markiert, das GitHub-Repository ist nicht archiviert, und das letzte
    Release ist höchstens **zwei Jahre** alt.
 
+Das Gate prüft außerdem zwei Dinge mit: **Benutzt** heißt, jede direkte Abhängigkeit wird im
+Code, in einer Konfiguration oder in einem Skript verwendet. Erkennt das Skript die Verwendung
+nicht, steht sie begründet in `efa.dependencyUsage`. **Obergrenze** heißt, `efa.lockfileMax`
+deckelt die Einträge im Lockfile. Bringt ein Paket mehr mit, entweder das Paket weglassen oder
+die Zahl im selben PR bewusst anheben (Ist-Wert plus höchstens 5).
+
 Dazu wie bisher: **Lizenz** permissiv (Allowlist im Security-Gate, Copyleft ist
 rückfragepflichtig), **Angriffsfläche** bewusst entscheiden, wenn das Paket fremde
 Eingaben parst (Uploads, Feeds) oder ein natives Modul ist.
@@ -83,7 +89,8 @@ Abhängigkeit wieder heraus, wenn dir keine ehrliche Begründung einfällt.
   "dependencyReasons": {
     "pdf-lib": "PDF-Export der Prüfberichte mit Formularfeldern; das PDF-Format selbst zu schreiben wäre ein eigenes Projekt."
   },
-  "dependencyExceptions": {}
+  "dependencyExceptions": {},
+  "lockfileMax": { "total": 288, "production": 107 }
 }
 ```
 
@@ -110,7 +117,8 @@ Heißt `Response` in der Datei schon der Typ aus `express`, `globalThis.Response
 `paket@version`), z. B. ein Paket ohne Release seit zwei Jahren, das trotzdem fertig und
 unverzichtbar ist, oder ein dringender Sicherheitsfix, der jünger als 7 Tage ist (dann
 einmalig `npm install <paket>@<version> --min-release-age=0`). Eine Ausnahme ist die
-Ausnahme: zuerst den Ersatz durch eigenen Code prüfen. Das Template selbst braucht keine.
+Ausnahme: zuerst den Ersatz durch eigenen Code prüfen. Für Versionsalter und Herkunft gilt
+nur `paket@version`, damit die nächste Version wieder geprüft wird. Das Template selbst braucht keine.
 Muster für eigenen Code statt Paket: `backend/src/middleware/cookies.ts` (statt
 `cookie-parser`, rund 30 Zeilen), `backend/scripts/ts-register.cjs` (statt `ts-node` und
 `tsconfig-paths`) und `backend/test/helpers/testRequest.ts` (statt `supertest`).
@@ -124,7 +132,7 @@ ohne Versionsalter, weil dessen Cooldown (7 Tage) schon greift. Eigene Pakete
 
 Keine `DEPENDENCIES.md` pflegen — Versionen, Transitive und Hashes stehen im
 `package-lock.json`, die Begründung im `package.json`. CVEs und Lizenzen prüfen
-Dependabot, Trivy und `license-checker` automatisch; ohne die Workflows deckt
+Dependabot, Trivy und `scripts/check-licenses.mjs` automatisch; ohne die Workflows deckt
 `scripts/ci-local.sh` dieselben Prüfungen lokal ab.
 
 #### `overrides` in `backend/package.json` — warum, und wann sie wieder weg darf

@@ -10,10 +10,12 @@ All notable changes to this template will be documented here.
 - **`check-deps.mjs`:** Die vier Pakete gehören nicht mehr zur Grundausstattung. Apps, die eines davon weiter nutzen, brauchen dafür einen Eintrag in `efa.dependencyReasons`.
 - **Installations-Skripte aus.** `backend/.npmrc` und `frontend/.npmrc` setzen `ignore-scripts=true`, die Dockerfiles kopieren die Datei mit. Damit gilt auch `min-release-age` beim Image-Bau.
 - **GitHub Actions auf Commit-SHA festgelegt**, die Version steht als Kommentar dahinter.
+- **Lizenz-Gate ohne `license-checker`.** `scripts/check-licenses.mjs` liest das Lockfile und installiert nichts. SPDX-Ausdrücke löst es auf, ein fehlendes Lizenzfeld ist rot.
+- **`check-deps.mjs` prüft mehr:** ob jede direkte Abhängigkeit benutzt wird, ob neue Pakete aus der npm-Registry stammen und ob das Lockfile unter `efa.lockfileMax` bleibt.
 
 ### Upgrade für bestehende Apps
 
-`backend/scripts/ts-register.cjs` und `backend/test/helpers/testRequest.ts` übernehmen, in den Tests `import request from 'supertest'` auf den Helfer umstellen, `dev`-Skript aus `backend/package.json` übernehmen und die vier Pakete entfernen, soweit unbenutzt. `.npmrc` und die `COPY`-Zeilen der Dockerfiles nachziehen. Vorher prüfen, ob ein natives Modul sein Installations-Skript braucht (z. B. `better-sqlite3`): dann im Dockerfile `npm rebuild <paket> --ignore-scripts=false`. Lockfile unter `linux/amd64` neu erzeugen. Keine Kernel-Änderung.
+`backend/scripts/ts-register.cjs` und `backend/test/helpers/testRequest.ts` übernehmen, in den Tests `import request from 'supertest'` auf den Helfer umstellen, `dev`-Skript aus `backend/package.json` übernehmen und die vier Pakete entfernen, soweit unbenutzt. `.npmrc` und die `COPY`-Zeilen der Dockerfiles nachziehen. Vorher prüfen, ob ein natives Modul sein Installations-Skript braucht (z. B. `better-sqlite3`): dann im Dockerfile `npm rebuild <paket> --ignore-scripts=false`. Lockfile unter `linux/amd64` neu erzeugen. `scripts/check-licenses.mjs`, `scripts/check-deps.mjs` und `security.yml` zusammen übernehmen und in jeder `package.json` `efa.lockfileMax` setzen (Ist-Werte nennt `node scripts/check-deps.mjs`). Keine Kernel-Änderung.
 
 ## [1.27.1] - 2026-12-28
 

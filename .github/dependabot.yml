@@ -238,6 +238,10 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # Neue Majors ändern das Signaturformat, der Kernel muss sie erst prüfen können.
+      - dependency-name: "sigstore/cosign-installer"
+        update-types: ["version-update:semver-major"]
 
   # --- GitHub-Actions IM SCAFFOLD ---
   # Nötig als eigener Block: bei `directory: /` scannt der github-actions-Updater
@@ -254,3 +258,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # Neue Majors ändern das Signaturformat, der Kernel muss sie erst prüfen können.
+      - dependency-name: "sigstore/cosign-installer"
+        update-types: ["version-update:semver-major"]

@@ -6,7 +6,7 @@
 #   1. typecheck + Tests inkl. Coverage-Gate + ESLint + Build   (build-check.yml, Job `sdk`)
 #   2. npm ci im Scaffold                                       (build-check.yml, Job `template`)
 #   3. npm audit --audit-level=high in allen 3 npm-Verzeichnissen (security.yml)
-#   4. License-Gate (prod-Install + Copyleft-Verbot)              (security.yml)
+#   4. License-Gate und Abhängigkeits-Regeln                      (security.yml)
 #   5. Trivy fs-Scan (HIGH/CRITICAL, ignore-unfixed)              (security.yml)
 #      — nutzt `trivy`, falls installiert, sonst Docker; ohne beides wird übersprungen.
 #
@@ -18,8 +18,9 @@ cd "$(dirname "$0")/.." || exit 2
 ROOT="$(pwd)"
 echo "▶ CI-Local in: $ROOT"
 
-# Identisch zur Copyleft-Liste in security.yml.
-COPYLEFT="GPL-1.0-only;GPL-1.0-or-later;GPL-2.0-only;GPL-2.0-or-later;GPL-3.0-only;GPL-3.0-or-later;AGPL-1.0-only;AGPL-1.0-or-later;AGPL-3.0-only;AGPL-3.0-or-later;LGPL-2.0-only;LGPL-2.1-only;LGPL-2.1-or-later;LGPL-3.0-only;LGPL-3.0-or-later"
+# Allowlist wie in der CI, damit es nur eine Liste gibt.
+LICENSE_ALLOW="$(sed -n 's/^ *LICENSE_ALLOW: "\(.*\)"$/\1/p' .github/workflows/security.yml)"
+export LICENSE_ALLOW
 
 FAIL=0
 step() { printf '\n── %s ───────────────────────────────\n' "$1"; }
@@ -69,27 +70,20 @@ for dir in . template/backend template/frontend; do
     ( cd "$dir" && npm audit --audit-level=high 2>&1 | tail -12 | sed 's/^/      /' )
   fi
 
-  # License-Gate gegen einen ephemeren prod-Install (wie in der CI), damit devDeps
-  # das Ergebnis nicht verfälschen.
-  TMP="$(mktemp -d)"
-  # Ohne diese Prüfung besteht das Gate still, wenn die Kopie fehlschlägt:
-  # license-checker meldet in einem leeren Verzeichnis "No packages found" mit Exit 0.
-  if ! cp "$dir"/package.json "$TMP"/ 2>/dev/null; then
-    bad "License-Gate: package.json in $dir nicht gefunden"; rm -rf "$TMP"; continue
-  fi
-  cp "$dir"/package-lock.json "$TMP"/ 2>/dev/null || true
-  if ( cd "$TMP" && npm install --omit=dev --ignore-scripts --no-audit --no-fund ) >/dev/null 2>&1; then
-    if ( cd "$TMP" && npx --yes license-checker --production --failOn "$COPYLEFT" ) >/dev/null 2>&1; then
-      ok "License-Gate (kein GPL/AGPL/LGPL)"
-    else
-      bad "License-Gate: Copyleft gefunden"
-      ( cd "$TMP" && npx --yes license-checker --production --failOn "$COPYLEFT" 2>&1 | grep -iE "GPL|error" | head -5 | sed 's/^/      /' )
-    fi
+  if node template/scripts/check-licenses.mjs "$dir" >/tmp/cil-$$.log 2>&1; then
+    ok "License-Gate"
   else
-    bad "License-Gate: prod-Install fehlgeschlagen"
+    bad "License-Gate"; tail -12 /tmp/cil-$$.log | sed 's/^/      /'
   fi
-  rm -rf "$TMP"
 done
+
+step "Abhängigkeits-Regeln (security.yml → dependency-rules)"
+if GH_TOKEN="${GH_TOKEN:-$(gh auth token 2>/dev/null || true)}" \
+   node template/scripts/check-deps.mjs . template/backend template/frontend >/tmp/cil-$$.log 2>&1; then
+  ok "check-deps"
+else
+  bad "check-deps"; tail -25 /tmp/cil-$$.log | sed 's/^/      /'
+fi
 
 # ── 5) Trivy fs-Scan (blockierender Lauf aus security.yml) ──────────────────────
 step "Trivy fs (security.yml → trivy)"

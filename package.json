@@ -125,5 +125,17 @@
   },
   "overrides": {
     "minimatch": "^11.0.4"
+  },
+  "efa": {
+    "dependencyReasons": {
+      "i18next": "Peer des Moduls frontend/i18n, hier nur für Typen und Tests.",
+      "i18next-http-backend": "Peer des Moduls frontend/i18n, hier nur für Typen und Tests.",
+      "react-i18next": "Peer des Moduls frontend/i18n, hier nur für Typen und Tests."
+    },
+    "dependencyExceptions": {},
+    "lockfileMax": {
+      "total": 350,
+      "production": 0
+    }
   }
 }

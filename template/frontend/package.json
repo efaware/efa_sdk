@@ -40,5 +40,17 @@
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.0",
     "vitest": "^5.0.5"
+  },
+  "efa": {
+    "dependencyReasons": {
+      "@radix-ui/react-dialog": "Pflicht-Peer des SDK-UI-Kits bis 2.3, entfällt mit SDK 2.4.0.",
+      "@radix-ui/react-dropdown-menu": "Pflicht-Peer des SDK-UI-Kits bis 2.3, entfällt mit SDK 2.4.0.",
+      "@radix-ui/react-tooltip": "Pflicht-Peer des SDK-UI-Kits bis 2.3, entfällt mit SDK 2.4.0."
+    },
+    "dependencyExceptions": {},
+    "lockfileMax": {
+      "total": 308,
+      "production": 54
+    }
   }
 }
