@@ -8,9 +8,14 @@ All notable changes to this template will be documented here.
 
 - **Rundere Ecken.** `--border-radius-sm|md|lg` = 8/12/16 px statt 6/8/12 px, dieselben Werte wie in efa chat. Zugleich gilt eine neue Zuordnung: `sm` für Bedienelemente (Buttons, Felder, Badges), `md` für Karten, Tabellen und Hinweise, `lg` für Dialoge, Menüs und Panels. Bisher standen Buttons und Felder auf `md`. Regel: `CLAUDE.md` → „Runde Ecken“.
 
+### Removed
+
+- `frontend/converge-tokens.css` lädt die Schrift Inter nicht mehr von `fonts.googleapis.com`. Die Vorlage bindet die Datei nicht ein; wer sie einbindet, bekam sonst eine Anfrage an Google.
+- `frontend/.ds-entry.ts`, `.ds-sync-styles-input.css` und `.ds-sync-styles.css`: Reste eines früheren Design-Abgleichs, nichts nutzt sie.
+
 ### Upgrade für bestehende Apps
 
-In `frontend/converge-tokens.css` und `frontend/src/index.css` `--border-radius-sm: 8px; --border-radius-md: 12px; --border-radius-lg: 16px;` setzen. Danach die eigenen Klassen durchgehen: Buttons und Felder mit `rounded-md` (oder `rounded`) auf `rounded-sm`, Karten mit `rounded-lg` auf `rounded-md`, eigene Menüs auf `rounded-lg`. Nur die Werte zu tauschen macht aus Feldern Pillen. `@efa-one/sdk` ≥ 2.5.0 ordnet auch `Popover`, `Combobox` und `DateTimeField` richtig zu. Freiwillig: Eine App, die ihre Werte behält, sieht aus wie vorher.
+In `frontend/converge-tokens.css` und `frontend/src/index.css` `--border-radius-sm: 8px; --border-radius-md: 12px; --border-radius-lg: 16px;` setzen. Danach die eigenen Klassen durchgehen: Buttons und Felder mit `rounded-md` (oder `rounded`) auf `rounded-sm`, Karten mit `rounded-lg` auf `rounded-md`, eigene Menüs auf `rounded-lg`. Nur die Werte zu tauschen macht aus Feldern Pillen. `@efa-one/sdk` ≥ 2.5.0 ordnet auch `Popover`, `Combobox` und `DateTimeField` richtig zu. Freiwillig: Eine App, die ihre Werte behält, sieht aus wie vorher. In `converge-tokens.css` außerdem die Zeile mit `@import url('https://fonts.googleapis.com/…')` entfernen und die drei `.ds-*`-Dateien löschen.
 
 ## [1.29.1] - 2026-12-28
 

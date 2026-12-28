@@ -29,9 +29,10 @@ describe('Radien des ui-Kits', () => {
 });
 
 describe('Token der Vorlage', () => {
-  it.each(['converge-tokens.css', 'src/index.css', '.ds-sync-styles-input.css', '.ds-sync-styles.css'])('%s: 8/12/16 px', (file) => {
+  it.each(['converge-tokens.css', 'src/index.css'])('%s: 8/12/16 px, nichts von fremden Servern', (file) => {
     const css = readFileSync(resolve(TEMPLATE, file), 'utf8');
     const values = ['sm', 'md', 'lg'].map((k) => new RegExp(`--border-radius-${k}:\\s*(\\d+px)`).exec(css)?.[1]);
     expect(values).toEqual(['8px', '12px', '16px']);
+    expect(css).not.toMatch(/https?:\/\//);
   });
 });
