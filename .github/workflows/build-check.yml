@@ -55,8 +55,8 @@ jobs:
     name: sdk (tsc + test + lint + build)
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.RUNNER_LABEL || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           cache: npm
@@ -74,10 +74,10 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
-      # Baut backend/ + frontend/ exakt wie prepublishOnly beim Release. Der
+      # Baut backend/ + frontend/ exakt wie der build-Job in publish.yml. Der
       # postbuild-Schritt enthält das ESM-Specifier-Gate — ein Regressionsschutz gegen
       # unvollständige Import-Specifier, die erst beim Konsumenten knallen würden.
-      - name: Build (wie prepublishOnly)
+      - name: Build (wie beim Release)
         run: npm run build
 
   template:
@@ -92,8 +92,8 @@ jobs:
       matrix:
         dir: [template/backend, template/frontend]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
       - name: npm ci (Lockfile ↔ Manifest konsistent?)
