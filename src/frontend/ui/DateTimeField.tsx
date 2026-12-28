@@ -73,7 +73,7 @@ export function DateTimeField({ value, onChange, label, hint, min, id, disabled,
         aria-describedby={error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined}
         onChange={(e) => handleChange(e.target.value)}
         onBlur={() => setTouched(true)}
-        className={`w-full px-3 py-2 rounded-md border bg-[var(--color-surface)] text-[var(--color-text-primary)] text-sm tabular-nums ${
+        className={`w-full px-3 py-2 rounded-sm border bg-[var(--color-surface)] text-[var(--color-text-primary)] text-sm tabular-nums ${
           error ? 'border-[var(--color-danger)]' : 'border-[var(--color-border)]'
         }`}
       />

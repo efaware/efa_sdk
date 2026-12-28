@@ -11,9 +11,9 @@ const WIDTH_CLASS: Record<SidePanelWidth, string> = {
   lg: 'md:w-[44rem]',
 };
 
-/** Rechts, volle Höhe, unter 768 px volle Breite. */
+/** Rechts, volle Höhe, unter 768 px volle Breite. Rund nur an der freien linken Kante. */
 export function sidePanelClass(width: SidePanelWidth = 'md'): string {
-  return `fixed inset-y-0 right-0 z-40 w-full ${WIDTH_CLASS[width]} flex flex-col border-l border-[var(--color-border)] bg-[var(--color-surface)] shadow-lg focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right`;
+  return `fixed inset-y-0 right-0 z-40 w-full ${WIDTH_CLASS[width]} flex flex-col overflow-hidden md:rounded-l-lg border-l border-[var(--color-border)] bg-[var(--color-surface)] shadow-lg focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right`;
 }
 
 /** Klick neben das Panel schließt es nicht. */

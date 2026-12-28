@@ -9,6 +9,8 @@ interface DialogProps {
   trigger?: React.ReactNode;
   title: string;
   description?: string;
+  /** Bereich unter dem Titel, der beim Scrollen stehen bleibt: `Tabs`, Statuszeile (ab 2.5.0). */
+  headerExtra?: React.ReactNode;
   children: React.ReactNode;
   /**
    * Fest stehender Bereich zwischen Header und scrollendem Body — gedacht für
@@ -20,6 +22,8 @@ interface DialogProps {
   footer?: React.ReactNode;
   /** Maximale Breite. Ohne Angabe 768 px (`3xl`); kurze Bestätigungen mit `sm`. */
   size?: DialogSize;
+  /** `fill`: feste Höhe, damit der Dialog beim Wechsel von Reitern nicht springt (ab 2.5.0). */
+  height?: 'auto' | 'fill';
   /**
    * `data-*`-Attribute am Dialog-Inhalt. Die SDK-Dialoge setzen hier ihre
    * Test-Markierungen (`data-efa-dialog`, `data-efa-mode`), an denen der Klicktest
@@ -71,7 +75,7 @@ export function pickInitialFocus(
   return mode === 'cancel' ? buttons[0] : buttons[buttons.length - 1];
 }
 
-export type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl';
+export type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl';
 
 /**
  * Vorgabe 768 px (efa #364). Bis 1.23 war es `md` (448 px): zu schmal für fast
@@ -82,7 +86,7 @@ export const DEFAULT_DIALOG_SIZE: DialogSize = '3xl';
 const SIZE_CLASS: Record<DialogSize, string> = {
   sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg',
   xl: 'max-w-xl', '2xl': 'max-w-2xl', '3xl': 'max-w-3xl',
-  '4xl': 'max-w-4xl', '5xl': 'max-w-5xl',
+  '4xl': 'max-w-4xl', '5xl': 'max-w-5xl', '6xl': 'max-w-6xl',
 };
 
 /**
@@ -112,7 +116,7 @@ export function dialogPhoneClasses(size: DialogSize = DEFAULT_DIALOG_SIZE): { co
   };
 }
 
-export function Dialog({ open, onOpenChange, trigger, title, description, children, banner, footer, size = DEFAULT_DIALOG_SIZE, dataAttributes, initialFocus = 'first-field' }: DialogProps) {
+export function Dialog({ open, onOpenChange, trigger, title, description, headerExtra, children, banner, footer, size = DEFAULT_DIALOG_SIZE, height = 'auto', dataAttributes, initialFocus = 'first-field' }: DialogProps) {
   const bodyRef = React.useRef<HTMLDivElement>(null);
   const footerRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
@@ -128,8 +132,9 @@ export function Dialog({ open, onOpenChange, trigger, title, description, childr
       {trigger && <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>}
 
       <DialogPrimitive.Portal>
-        {/* Overlay */}
-        <DialogPrimitive.Overlay className="fixed inset-0 bg-black/40 z-40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        {/* Overlay — dieselbe Ebene wie der Inhalt: bei einer Rückfrage über einem offenen
+            Dialog entscheidet die Reihenfolge im DOM, der untere Dialog wird mit abgedunkelt. */}
+        <DialogPrimitive.Overlay className="fixed inset-0 bg-black/40 z-50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
 
         {/*
           Content — höhenbegrenzt und intern scrollend.
@@ -145,7 +150,11 @@ export function Dialog({ open, onOpenChange, trigger, title, description, childr
           hätte er mit `flex-basis: 0%` die hypothetische Höhe 0 und der Dialog
           würde auf Header+Footer zusammenfallen. Der Body bleibt inhalts-hoch
           und schrumpft erst am Deckel (`min-h-0` macht das Schrumpfen unter die
-          Inhaltshöhe überhaupt möglich).
+          Inhaltshöhe überhaupt möglich). Mit `height="fill"` ist die Höhe fest,
+          dort darf er wachsen.
+
+          `overflow-hidden`: Scrollleiste und getönte Fußzeilen ragen nicht über die
+          runden Ecken. Menüs und Listen des Kits hängen im Portal oder im Top-Layer.
         */}
         <DialogPrimitive.Content
           {...dataAttributes}
@@ -153,30 +162,36 @@ export function Dialog({ open, onOpenChange, trigger, title, description, childr
           onOpenAutoFocus={onOpenAutoFocus}
           onEscapeKeyDown={guardDialogEscape}
           onInteractOutside={guardDialogOutside}
-          className={`fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 ${dialogWidthClass(size)} flex flex-col max-h-[90dvh] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] shadow-lg focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 ${phone.content}`}
+          className={`fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 ${dialogWidthClass(size)} flex flex-col max-h-[90dvh] ${height === 'fill' ? 'h-[min(90dvh,52rem)]' : ''} overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] shadow-lg focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 ${phone.content}`}
         >
           {/* Header */}
-          <div className={`shrink-0 flex items-start justify-between p-5 border-b border-[var(--color-border)] ${phone.header}`}>
-            <div>
-              <DialogPrimitive.Title className="text-base font-semibold text-[var(--color-text-primary)]">
-                {title}
-              </DialogPrimitive.Title>
-              {description && (
-                <DialogPrimitive.Description className="text-sm text-[var(--color-text-muted)] mt-0.5">
-                  {description}
-                </DialogPrimitive.Description>
-              )}
+          <div className="shrink-0 border-b border-[var(--color-border)]">
+            <div className={`flex items-start justify-between p-5 ${headerExtra ? 'pb-3' : ''} ${phone.header}`}>
+              <div className="min-w-0">
+                <DialogPrimitive.Title className="text-base font-semibold text-[var(--color-text-primary)]">
+                  {title}
+                </DialogPrimitive.Title>
+                {description && (
+                  <DialogPrimitive.Description className="text-sm text-[var(--color-text-muted)] mt-0.5">
+                    {description}
+                  </DialogPrimitive.Description>
+                )}
+              </div>
+              <DialogPrimitive.Close aria-label="Schließen" className="ml-4 p-1 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] transition-colors">
+                <X className="w-4 h-4" />
+              </DialogPrimitive.Close>
             </div>
-            <DialogPrimitive.Close aria-label="Schließen" className="ml-4 p-1 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] transition-colors">
-              <X className="w-4 h-4" />
-            </DialogPrimitive.Close>
+            {/* `-mb-px`: die Linie einer Reiterleiste fällt mit der des Kopfs zusammen. */}
+            {headerExtra && (
+              <div className="px-5 -mb-px" style={{ '--efa-tabs-fade': 'var(--color-surface)' } as React.CSSProperties}>{headerExtra}</div>
+            )}
           </div>
 
           {/* Banner (z. B. Fehler) — bleibt beim Scrollen stehen */}
           {banner && <div className="shrink-0 px-5 pt-5">{banner}</div>}
 
           {/* Body — der einzige scrollende Bereich */}
-          <div ref={bodyRef} className={`min-h-0 overflow-y-auto p-5 ${phone.body}`}>{children}</div>
+          <div ref={bodyRef} className={`min-h-0 overflow-y-auto p-5 ${height === 'fill' ? 'flex-1' : ''} ${phone.body}`}>{children}</div>
 
           {/* Footer */}
           {footer && (
