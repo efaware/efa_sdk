@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { seedDefaults } from '../../db/seed';
 
@@ -5,8 +6,9 @@ import { seedDefaults } from '../../db/seed';
  * `initDb()` wählt anhand des Treibers das passende Schema-File. Ein Vertauschen
  * fiele erst beim Deploy auf (Postgres-SQL gegen SQLite = Syntaxfehler beim
  * Start), deshalb wird hier geprüft, dass wirklich der jeweils richtige DIALEKT
- * an `applySchema()` geht — gegen die echten Schema-Dateien, nicht gegen einen
- * fs-Mock.
+ * an `applySchema()` geht. SQLite läuft gegen die echte Datei. Für Postgres genügt hier der
+ * Dateiname (im Single-Container-Stack gibt es `schema.sql` nicht), das echte SQL prüft
+ * `integration/schema.test.ts` gegen ein Postgres.
  */
 
 let applySchemaMock: ReturnType<typeof vi.fn>;
@@ -28,20 +30,17 @@ afterEach(() => {
 });
 
 describe('initDb – Schema-Auswahl pro Treiber', () => {
-  it('spielt im Postgres-Stack schema.sql (PostgreSQL-Dialekt) ein', async () => {
+  it('spielt im Postgres-Stack schema.sql ein', async () => {
     // Arrange
+    const read = vi.spyOn(fs, 'readFileSync').mockReturnValue('-- Postgres-Schema');
     const { initDb } = await loadInit(false);
 
     // Act
     await initDb();
 
-    // Assert – UUID-Spalten mit gen_random_uuid() gibt es nur im Postgres-DDL.
-    // Geprüft wird die Spaltendefinition, nicht der Kommentartext (den SQLite-DDL
-    // erwähnt gen_random_uuid() in einem Kommentar).
-    const sql = applySchemaMock.mock.calls[0][0] as string;
-    expect(applySchemaMock).toHaveBeenCalledOnce();
-    expect(sql).toContain('CREATE TABLE IF NOT EXISTS app_users');
-    expect(sql).toContain('UUID PRIMARY KEY DEFAULT gen_random_uuid()');
+    // Assert
+    expect(read).toHaveBeenCalledWith(expect.stringMatching(/[\\/]db[\\/]schema\.sql$/), 'utf8');
+    expect(applySchemaMock).toHaveBeenCalledExactlyOnceWith('-- Postgres-Schema');
   });
 
   it('spielt im SQLite-Stack schema.sqlite.sql (SQLite-Dialekt) ein', async () => {

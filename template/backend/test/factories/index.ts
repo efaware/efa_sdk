@@ -10,8 +10,8 @@ import type { AppUser, SessionPayload } from '../../src/types';
  * Deterministisch — KEIN `Date.now()`, kein `Math.random()`, damit Tests nicht
  * über die Uhr oder den Zufall flackern.
  *
- * Beim Ableiten einer eigenen App: die `example_items`-Factory durch die
- * Factories des echten Datenmodells ersetzen, den Rest so lassen.
+ * Beim Ableiten einer eigenen App: Factories des echten Datenmodells ergänzen,
+ * den Rest so lassen.
  */
 
 let seq = 0;
@@ -57,23 +57,6 @@ export function makeSessionPayload(overrides: Partial<SessionPayload> = {}): Ses
     // `requireAuth` weist Sitzungen ohne diese beiden Felder mit 401 ab.
     kernelJti: nextId('kernel-jti'),
     kernelIat: 1_700_000_000,
-    ...overrides,
-  };
-}
-
-export interface ExampleItemRow {
-  id: string;
-  owner_id: string | null;
-  title: string;
-}
-
-/** Beispiel-Datensatz aus `example_items` (Platzhalter fürs echte Datenmodell). */
-export function makeExampleItem(overrides: Partial<ExampleItemRow> = {}): ExampleItemRow {
-  const n = seq + 1;
-  return {
-    id: nextUuid(),
-    owner_id: null,
-    title: `Beispiel ${n}`,
     ...overrides,
   };
 }

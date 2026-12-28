@@ -1,10 +1,10 @@
 -- converge-app-template schema – SQLite-Dialekt (Single-Container-Stack).
--- Spiegelt schema.sql; aktiv wenn DB_DRIVER=sqlite. app_users nicht entfernen.
+-- Spiegelt schema.sql; aktiv wenn DB_DRIVER=sqlite. app_users und view_preferences nicht entfernen.
 -- TEXT-IDs mit UUIDv4-Default (SQLite-DEFAULT erlaubt keine User-Funktionen,
 -- daher der randomblob()-Ausdruck statt gen_random_uuid()).
 -- Add app-specific tables below the divider.
 
--- ─── Template tables (do not modify) ─────────────────────────────────────────
+-- ─── Template tables (do not modify, except example_items) ───────────────────
 
 CREATE TABLE IF NOT EXISTS app_users (
   id            TEXT PRIMARY KEY DEFAULT (
@@ -18,6 +18,16 @@ CREATE TABLE IF NOT EXISTS app_users (
   name          TEXT,
   created_at    TEXT DEFAULT CURRENT_TIMESTAMP,
   last_seen_at  TEXT
+);
+
+-- Gespeicherte Ansicht je Benutzer und Liste (routes/viewPreferences.ts). `prefs` ist JSON als Text.
+CREATE TABLE IF NOT EXISTS view_preferences (
+  user_id     TEXT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+  list_id     TEXT NOT NULL,
+  prefs       TEXT NOT NULL,
+  tenant      TEXT NOT NULL DEFAULT 'default',
+  updated_at  TEXT DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, list_id)
 );
 
 -- Example table showing the owner_id pattern.

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -42,7 +43,7 @@
     "dependencyReasons": {},
     "dependencyExceptions": {},
     "lockfileMax": {
-      "total": 267,
+      "total": 265,
       "production": 12
     }
   }

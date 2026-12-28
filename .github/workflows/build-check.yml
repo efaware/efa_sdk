@@ -112,6 +112,10 @@ jobs:
       - name: Typecheck Testcode
         working-directory: ${{ matrix.dir }}
         run: npm run typecheck:test --if-present
+      # SQL gegen ein echtes Postgres (Docker des Runners), nur im Backend-Scaffold.
+      - name: npm run test:integration (Schema gegen Postgres)
+        working-directory: ${{ matrix.dir }}
+        run: npm run test:integration --if-present
       # Das Scaffold bringt ESLint mit (efa #143); ein neues App-Repo soll mit einem
       # lint-sauberen Stand starten. Der Job-Name bleibt (Required-Check-Kontext).
       - name: npm run lint (ESLint des Scaffolds)
