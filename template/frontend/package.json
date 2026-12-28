@@ -39,15 +39,11 @@
     "vitest": "^5.0.5"
   },
   "efa": {
-    "dependencyReasons": {
-      "@radix-ui/react-dialog": "Pflicht-Peer des SDK-UI-Kits bis 2.3, entfällt mit SDK 2.4.0.",
-      "@radix-ui/react-dropdown-menu": "Pflicht-Peer des SDK-UI-Kits bis 2.3, entfällt mit SDK 2.4.0.",
-      "@radix-ui/react-tooltip": "Pflicht-Peer des SDK-UI-Kits bis 2.3, entfällt mit SDK 2.4.0."
-    },
+    "dependencyReasons": {},
     "dependencyExceptions": {},
     "lockfileMax": {
-      "total": 308,
-      "production": 54
+      "total": 267,
+      "production": 12
     }
   }
 }
