@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import express from 'express';
 import { readCookies } from './helpers-cookies';
-import request from 'supertest';
+import request from './helpers/testRequest';
 import { resetProvenanceReplayCache } from '../src/backend/serviceProvenance';
 import {
   classifyPlatformToken,

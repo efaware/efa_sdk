@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import request from 'supertest';
+import request from '../../../test/helpers/testRequest';
 import { buildTestApp } from '../../../test/helpers/testApp';
 
 /**
  * `/health` und `/health/ready` sind der Docker-HEALTHCHECK der App. Getestet
- * wird der echte Router-Stack (supertest) mit gemocktem DB-Pool — inklusive des
+ * wird der echte Router-Stack (über HTTP) mit gemocktem DB-Pool — inklusive des
  * Falls „DB weg", bei dem der Endpoint bewusst 200 mit `degraded` liefert statt
  * 5xx (sonst würde Docker den Container hart neu starten).
  */

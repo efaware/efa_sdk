@@ -58,12 +58,12 @@ env:
   # diesen Schalter ist der fs-Scan für die Build-/Test-Toolchain strukturell
   # blind (z. B. eine CVE in einem Dev-Tool, das trotzdem im Image landet).
   TRIVY_INCLUDE_DEV_DEPS: true
-  # Allowlist, keine Blacklist — Begründung am Step „Lizenz-Gate" unten.
-  # `(MIT AND Zlib)` = pako, `(MIT OR GPL-3.0-or-later)` = jszip (genutzt unter
-  # MIT), beide über mammoth im Word-Import von imh_textbausteine (10/2026).
+  # Allowlist, keine Blacklist — Begründung am Step „Lizenz-Gate" unten. Nur einzelne
+  # Kennungen: `A OR B`/`A AND B` löst scripts/check-licenses.mjs auf (z. B. jszip
+  # `(MIT OR GPL-3.0-or-later)` = genutzt unter MIT, pako `(MIT AND Zlib)`).
   # `EPL-2.0` = elkjs über mermaid 12 (efa_chat), freigegeben 16.11.2026 mit den
   # Third-Party-Notices im Frontend-Build (Vite `build.license`, Notion #414).
-  LICENSE_ALLOW: "MIT;MIT-0;ISC;Apache-2.0;BSD-2-Clause;BSD-3-Clause;0BSD;MPL-2.0;OFL-1.1;Unlicense;CC0-1.0;BlueOak-1.0.0;Python-2.0;Zlib;(MPL-2.0 OR Apache-2.0);(MIT AND Zlib);(MIT OR GPL-3.0-or-later);EPL-2.0"
+  LICENSE_ALLOW: "MIT;MIT-0;ISC;Apache-2.0;BSD-2-Clause;BSD-3-Clause;0BSD;MPL-2.0;OFL-1.1;Unlicense;CC0-1.0;BlueOak-1.0.0;Python-2.0;Zlib;EPL-2.0"
 
 jobs:
   gate:
@@ -75,7 +75,7 @@ jobs:
     steps:
       # Auf pull_request ist HEAD der Test-Merge-Commit: HEAD^1 = aktuelle Base,
       # HEAD^2 = PR-Head. fetch-depth 2 holt beide Eltern.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
 
@@ -93,10 +93,11 @@ jobs:
           if ! git rev-parse -q --verify HEAD^2 >/dev/null; then
             echo "deps=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          files="$(git diff --name-only HEAD^1 HEAD)"
+          # --no-renames: sonst nennt git bei einer umbenannten Datei nur den neuen Namen.
+          files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
           # Workflow selbst mit aufnehmen: eine Änderung an diesem Gate muss sich
           # im PR einmal voll beweisen.
-          if grep -qE '(^|/)(package(-lock)?\.json|Dockerfile[^/]*|\.dockerignore)$|^\.github/workflows/security\.yml$|^\.github/license-exceptions\.txt$|^scripts/check-deps\.mjs$|(^|/)\.npmrc$' <<<"$files"; then
+          if grep -qE '(^|/)(package(-lock)?\.json|npm-shrinkwrap\.json|Dockerfile[^/]*|\.dockerignore)$|^\.github/workflows/security\.yml$|^\.github/license-exceptions\.txt$|^scripts/check-(deps|licenses)\.mjs$|(^|/)\.npmrc$' <<<"$files"; then
             echo "deps=true" >> "$GITHUB_OUTPUT"
           else
             echo "deps=false" >> "$GITHUB_OUTPUT"
@@ -109,7 +110,7 @@ jobs:
       # Scan blockiert den Merge und läuft auf jeder Änderung.
       - name: Trivy secret scan (blockierend)
         if: ${{ !cancelled() }}
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -117,25 +118,28 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: 1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ !cancelled() && steps.classify.outputs.deps == 'true' }}
         with:
           node-version: 24
 
-      # ── Abhängigkeits-Regeln: Begründung, Alter, Wartung ─────────────────────
-      # `scripts/check-deps.mjs` kommt mit dem App-Template (efa-sdk/template), die
-      # Regeln stehen in der CLAUDE.md der App → „Abhängigkeiten“. Repos ohne das
-      # Skript überspringen den Step (Übergang, bis jedes Repo es hat).
+      # ── Abhängigkeits-Regeln: Begründung, Alter, Wartung, Nutzung, Obergrenze ────
+      # `scripts/check-deps.mjs` verteilt ci/sync-ci.sh, die Regeln stehen im Kopf des
+      # Skripts und in der CLAUDE.md der App → „Abhängigkeiten“. Fehlt das Skript, ist der
+      # Step in der Org efaware rot (sonst schaltete ein Löschen im PR die Regeln still ab);
+      # Repos in Kunden-Orgs dürfen ohne laufen.
       # • PR: jede Paketversion, die gegenüber dem Base-Commit neu ins Lockfile
       #   kommt, ist mindestens 7 Tage alt; neue direkte Abhängigkeiten sind in
       #   package.json → efa.dependencyReasons begründet.
-      # • Wochenlauf/manuell (`--base none`): nur Wartung (deprecated, Repo archiviert,
-      #   zwei Jahre ohne Release) — fängt Pakete, die seit dem Merge verwaist sind.
+      # • Immer: jedes direkte Paket wird benutzt, das Lockfile bleibt unter
+      #   package.json → efa.lockfileMax.
+      # • Wochenlauf/manuell (`--base none`): ohne Versionsalter — fängt vor allem
+      #   Pakete, die seit dem Merge verwaist sind.
       # • Dependabot-PRs ohne Versionsalter: dessen Cooldown greift bei Versions-
-      #   Updates schon, Sicherheitsupdates sollen sofort durch.
-      # Vor den Lizenz-Steps: deren `npm install` darf package-lock.json umschreiben.
-      - name: Abhängigkeits-Regeln (Begründung, Alter, Wartung)
-        if: ${{ !cancelled() && steps.classify.outputs.deps == 'true' && hashFiles('scripts/check-deps.mjs') != '' }}
+      #   Updates schon, Sicherheitsupdates sollen sofort durch. Die Obergrenze gilt
+      #   auch dort: bringt ein Update zusätzliche Pakete mit, entscheidet ein Mensch.
+      - name: Abhängigkeits-Regeln (Begründung, Alter, Wartung, Nutzung, Obergrenze)
+        if: ${{ !cancelled() && steps.classify.outputs.deps == 'true' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           # Nur wenn Dependabot den PR geöffnet UND diesen Lauf ausgelöst hat; ein Mensch,
@@ -146,6 +150,12 @@ jobs:
           DEPS_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'none' }}
         run: |
           set -euo pipefail
+          if [ ! -f scripts/check-deps.mjs ]; then
+            if [ "$GITHUB_REPOSITORY_OWNER" = efaware ]; then
+              echo "::error::scripts/check-deps.mjs fehlt (ci/sync-ci.sh --apply im Meta-Repo)"; exit 1
+            fi
+            echo "::notice::Ohne scripts/check-deps.mjs keine Abhängigkeits-Regeln"; exit 0
+          fi
           case "$DEPS_BASE" in none|0000000000000000000000000000000000000000) DEPS_BASE=none ;; *)
             git fetch --no-tags --depth=1 origin "$DEPS_BASE" ;; esac
           node scripts/check-deps.mjs --base "$DEPS_BASE"
@@ -159,11 +169,7 @@ jobs:
       # kommen (die blockierende Prüfung macht `trivy fs` oben inkl. Dev-Deps über
       # TRIVY_INCLUDE_DEV_DEPS). --omit=dev: hier nur der Runtime-Anteil.
       # Auf schedule/workflow_dispatch ist deps=true, setup-node lief also oben.
-      #
-      # Reihenfolge ist Absicht: VOR den Lizenz-Steps. Deren `npm install` legt
-      # node_modules an und darf package-lock.json umschreiben — danach prüfte
-      # `npm audit` nicht mehr das eingecheckte Lockfile (das `npm ci` im Image
-      # nutzt), und der Misconfig-Scan liefe durch die Pakete in node_modules.
+      # In diesem Job wird nichts installiert: alle Prüfungen lesen die Lockfiles.
       - name: npm audit (backend, informativ)
         if: ${{ !cancelled() && github.event_name != 'pull_request' }}
         working-directory: backend
@@ -179,7 +185,7 @@ jobs:
       # machen, ohne jeden Build zu brechen, solange die Container-Härtung noch läuft.
       - name: Trivy misconfig scan (report-only)
         if: ${{ !cancelled() && github.event_name != 'pull_request' }}
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -192,8 +198,16 @@ jobs:
       # per Konstruktion alles durch, was nicht auf ihr steht — also SSPL, BUSL-1.1,
       # Elastic-2.0, CC-BY-NC, PolyForm und jedes Paket ganz ohne Lizenzfeld
       # (`UNKNOWN`). Für ein Self-Hosted-Produkt beim Kunden ist genau diese Klasse
-      # mindestens so heikel wie Copyleft. `--onlyAllow` dreht die Beweislast um:
+      # mindestens so heikel wie Copyleft. Die Allowlist dreht die Beweislast um:
       # eine neue Lizenz muss in LICENSE_ALLOW oben bewusst eingetragen werden.
+      #
+      # Bis 12/2026 lief hier `npx license-checker` ohne feste Version (letztes Release
+      # 2019, rund 60 Pakete je Lauf ungeprüft aus dem Netz) auf einem eigenen
+      # `npm install`. `scripts/check-licenses.mjs` liest stattdessen das Feld `license`
+      # aus package-lock.json: ohne Installation, für alle Paketordner (backend,
+      # frontend, runner, …) und alle Plattformen. SPDX-Ausdrücke werden aufgelöst,
+      # ein fehlendes Lizenzfeld ist rot. Bewusst ohne hashFiles-Bedingung: fehlt das
+      # Skript, ist der Job rot statt still ungeprüft.
       #
       # Einzelne Pakete, deren Lizenzfeld nichts Prüfbares meldet (z. B. nur
       # "BSD"), deren LICENSE-Datei aber eindeutig erlaubt ist, stehen in der
@@ -202,86 +216,15 @@ jobs:
       #   duck@0.1.12  # LICENSE-Datei ist wörtlich BSD-2-Clause (20.10.2026)
       # Ein Update des Pakets fällt damit wieder durch und wird neu geprüft.
       # Die Datei gehört zum Repo, dieser Workflow bleibt byte-gleich.
-      #
-      # Compound-Strings ("(MPL-2.0 OR Apache-2.0)") müssen wörtlich in der Liste
-      # stehen — license-checker vergleicht den gemeldeten String, er löst den
-      # SPDX-Ausdruck nicht auf. Ein angehängtes `*` (Lizenz aus der LICENSE-Datei
-      # geraten statt deklariert, z. B. `MIT*`) wird beim Vergleich ignoriert.
-      #
-      # --excludePrivate: das Repo-eigene Paket meldet sich als UNLICENSED/UNKNOWN.
-      # Voraussetzung: jede App-package.json trägt `"private": true` (gehört ohnehin
-      # dahin — verhindert ein versehentliches `npm publish`).
-      #
-      # npm install (nicht ci) — tolerant gegen Lockfile-Drift; der Install ist
-      # ephemer und dient nur der Lizenz-Analyse. --legacy-peer-deps: einzelne
-      # Pakete deklarieren peerOptional-TypeScript-Ranges, die den plattformweiten
-      # TS-Pin (CLAUDE.md) nicht einschließen → sonst ERESOLVE (wie in den
-      # Frontend-Dockerfiles, die denselben Flag nutzen).
-      - name: Lizenz-Ausnahmen lesen
-        id: licexc
+      - name: Lizenz-Gate
         if: ${{ !cancelled() && steps.classify.outputs.deps == 'true' }}
-        run: |
-          set -euo pipefail
-          f=.github/license-exceptions.txt
-          if [ ! -f "$f" ]; then
-            echo "Keine $f — Lizenz-Gate ohne Ausnahmen."
-            echo "list=" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          list=() bad=0
-          while IFS= read -r line || [ -n "$line" ]; do
-            # Leer- und reine Kommentarzeilen überspringen.
-            [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
-            if [[ "$line" =~ ^[[:space:]]*((@[A-Za-z0-9][A-Za-z0-9._-]*/)?[A-Za-z0-9][A-Za-z0-9._-]*@[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.+-]*)[[:space:]]+#[[:space:]]*[^[:space:]] ]]; then
-              list+=("${BASH_REMATCH[1]}")
-            else
-              echo "::error file=$f::Ungültige Zeile (erwartet: paket@x.y.z  # Begründung): $line"; bad=1
-            fi
-          done < "$f"
-          [ "$bad" = 0 ] || exit 1
-          joined="$(IFS=';'; echo "${list[*]}")"
-          echo "Ausnahmen: ${joined:-keine}"
-          echo "list=$joined" >> "$GITHUB_OUTPUT"
-
-      - name: Lizenz-Gate (backend)
-        if: ${{ !cancelled() && steps.classify.outputs.deps == 'true' }}
-        working-directory: backend
-        env:
-          LICENSE_EXCLUDE: ${{ steps.licexc.outputs.list }}
-        run: |
-          EXCL=(); [ -n "$LICENSE_EXCLUDE" ] && EXCL=(--excludePackages "$LICENSE_EXCLUDE")
-          npm install --omit=dev --ignore-scripts --no-audit --no-fund --legacy-peer-deps
-          npx --yes license-checker --production --excludePrivate --summary
-          npx --yes license-checker --production --excludePrivate "${EXCL[@]}" --onlyAllow "$LICENSE_ALLOW"
-
-      - name: Lizenz-Gate (frontend)
-        if: ${{ !cancelled() && steps.classify.outputs.deps == 'true' }}
-        working-directory: frontend
-        env:
-          LICENSE_EXCLUDE: ${{ steps.licexc.outputs.list }}
-        run: |
-          EXCL=(); [ -n "$LICENSE_EXCLUDE" ] && EXCL=(--excludePackages "$LICENSE_EXCLUDE")
-          npm install --omit=dev --ignore-scripts --no-audit --no-fund --legacy-peer-deps
-          npx --yes license-checker --production --excludePrivate --summary
-          npx --yes license-checker --production --excludePrivate "${EXCL[@]}" --onlyAllow "$LICENSE_ALLOW"
-
-      # Drittes Node-Paket nur in efa_studio (runner-Image). In allen anderen Repos
-      # gibt es runner/package.json nicht, der Step wird dort übersprungen.
-      - name: Lizenz-Gate (runner)
-        if: ${{ !cancelled() && steps.classify.outputs.deps == 'true' && hashFiles('runner/package.json') != '' }}
-        working-directory: runner
-        env:
-          LICENSE_EXCLUDE: ${{ steps.licexc.outputs.list }}
-        run: |
-          EXCL=(); [ -n "$LICENSE_EXCLUDE" ] && EXCL=(--excludePackages "$LICENSE_EXCLUDE")
-          npm install --omit=dev --ignore-scripts --no-audit --no-fund --legacy-peer-deps
-          npx --yes license-checker --production --excludePrivate --summary
-          npx --yes license-checker --production --excludePrivate "${EXCL[@]}" --onlyAllow "$LICENSE_ALLOW"
+        run: node scripts/check-licenses.mjs
 
       # Scannt Lockfiles (npm) + Dockerfiles auf bekannte CVEs.
       # ignore-unfixed: keine Fehlschläge bei CVEs ohne verfügbaren Fix (Base-Image-Rauschen).
       - name: Trivy fs scan
         if: ${{ !cancelled() && steps.classify.outputs.deps == 'true' }}
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -295,7 +238,7 @@ jobs:
       # damit „keine Fixes verfügbar" nicht = „unsichtbar" wird.
       - name: Trivy fs scan — unfixed sichtbar machen (informativ)
         if: ${{ !cancelled() && steps.classify.outputs.deps == 'true' }}
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scan-ref: .

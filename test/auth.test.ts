@@ -13,7 +13,8 @@ import { clearSessionStatusCache } from '../src/backend/sessionStatusClient';
 import type { Response } from 'express';
 import type { AuthRequest, SessionPayload } from '../src/backend/auth';
 import express from 'express';
-import request from 'supertest';
+import { readCookies } from './helpers-cookies';
+import request from './helpers/testRequest';
 
 const APP_SESSION_SECRET = 'test-app-session-secret-0123456789abcdef';
 
@@ -472,8 +473,7 @@ describe('createExchangeRouter', () => {
   function createTestApp(pool: any) {
     const app = express();
     app.use(express.json());
-    const cookieParser = require('cookie-parser');
-    app.use(cookieParser());
+    app.use(readCookies);
     app.use('/api/auth', createExchangeRouter(pool));
     return app;
   }

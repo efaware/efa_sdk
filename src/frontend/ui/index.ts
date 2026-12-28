@@ -37,6 +37,7 @@ export { Switch, SwitchControl, type SwitchProps, type SwitchControlProps, type 
 export { Badge } from './Badge.js';
 export { Alert, type AlertVariant } from './Alert.js';
 export { Dialog, DialogClose, DEFAULT_DIALOG_SIZE, type DialogSize, type DialogInitialFocus } from './Dialog.js';
+export * as DialogPrimitive from './dialogPrimitive.js';
 export { Tabs, TabPanel, tabId, tabPanelId, tabIdPrefix, nextTabKey, type TabItem, type TabsProps, type TabPanelProps } from './Tabs.js';
 export { SidePanel, type SidePanelProps, type SidePanelWidth } from './SidePanel.js';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog.js';

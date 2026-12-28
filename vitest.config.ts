@@ -75,6 +75,12 @@ const perFileThresholds = {
   'src/frontend/ui/RadioGroup.tsx': { lines: 90, statements: 90, functions: 66, branches: 91 },
   // 1.34 Auge im SecretInput: Render-Logik (Maske, Auge nur bei Eingabe) geprüft, Handler ohne DOM nicht. Ist L 57.9 / S 50 / F 25 / B 78.
   'src/frontend/ui/SecretInput.tsx': { lines: 57, statements: 50, functions: 25, branches: 78 },
+  // 2.4: Dialog, Menü und Tooltip ohne Radix. Geprüft sind Position, Tasten, asChild und das Rendern
+  // auf dem Server; Fokus, Escape und Sperre der Seite (layer.ts) brauchen einen Browser.
+  'src/frontend/ui/anchor.ts': { lines: 37, statements: 37, functions: 33, branches: 71 },
+  'src/frontend/ui/slot.tsx': { lines: 48, statements: 45, functions: 52, branches: 42 },
+  'src/frontend/ui/menuPrimitive.tsx': { lines: 34, statements: 32, functions: 20, branches: 30 },
+  'src/frontend/ui/DropdownMenu.tsx': { lines: 87, statements: 87, functions: 50, branches: 62 },
   'src/frontend/ui/Avatar.tsx': { lines: 92, statements: 87, functions: 50, branches: 100 },
 };
 

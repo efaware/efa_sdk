@@ -231,7 +231,7 @@
 /* ── Toast ───────────────────────────────────────────────────────
  * Der Bereich liegt per Popover-API im Top-Layer (über Dialogen). Die Vorgaben
  * des Browsers für `[popover]` (mittig, Rahmen, Hintergrund) hier zurücksetzen.
- * `pointer-events: auto`: ein offener Radix-Dialog sperrt sonst Klicks außerhalb. */
+ * `pointer-events: auto`: ein offener Dialog sperrt sonst Klicks außerhalb. */
 .toast-region {
   position: fixed;
   inset: auto 16px 16px auto;

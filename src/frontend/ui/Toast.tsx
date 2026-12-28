@@ -138,8 +138,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {/* Portal an <body>: Ein modaler Radix-Dialog setzt beim Öffnen alles außer
-          seinem Portal auf aria-hidden; im App-Baum würden Toasts dann nicht vorgelesen. */}
+      {/* Portal an <body>: Ein modaler Dialog setzt beim Öffnen alles außer
+          sich selbst und diesem Bereich auf aria-hidden; im App-Baum würden Toasts nicht vorgelesen. */}
       {visible && typeof document !== 'undefined' && createPortal(
         <div
           ref={regionRef}

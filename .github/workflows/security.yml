@@ -57,8 +57,8 @@ jobs:
       matrix:
         dir: ['.', template/backend, template/frontend]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       # Hard-Fail bei HIGH + CRITICAL, aber nur für den Laufzeit-Anteil (--omit=dev), wie im
@@ -78,62 +78,40 @@ jobs:
       matrix:
         dir: ['.', template/backend, template/frontend]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Install (prod only, no scripts)
-        working-directory: ${{ matrix.dir }}
-        # npm install (nicht ci) — tolerant gegen Lockfile-Drift; CI-Install ist ephemer.
-        # Hinweis zum Repo-Root: @efa-one/sdk hat NULL runtime-dependencies (alles peer +
-        # dev), der prod-Install installiert dort also nichts und das Gate ist strukturell
-        # leer. Das ist korrekt und beabsichtigt — das SDK bündelt keine fremde Lizenz.
-        # Der Job bleibt trotzdem stehen: sobald jemand eine echte dependency aufnimmt,
-        # greift er ohne weiteres Zutun.
-        run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
-      - name: License summary (informativ)
-        working-directory: ${{ matrix.dir }}
-        run: npx --yes license-checker --production --excludePrivate --summary
-      # ── ALLOWLIST, keine Blacklist ────────────────────────────────────────
-      # Bis 09/2026 stand hier `--failOn "GPL;AGPL;LGPL;…"`. Eine Blacklist laesst
-      # per Konstruktion alles durch, was nicht auf ihr steht — also SSPL, BUSL-1.1,
-      # Elastic-2.0, CC-BY-NC, PolyForm und jedes Paket ganz ohne Lizenzfeld
-      # (`UNKNOWN`). `--onlyAllow` dreht die Beweislast um: eine neue Lizenz muss
-      # hier bewusst eingetragen werden. Liste identisch zur kanonischen Fassung
-      # (converge_meta `ci/templates/shared/security.yml`) — sie gilt plattformweit.
+      # Allowlist, keine Blacklist: Eine neue Lizenz muss hier bewusst eingetragen werden.
+      # Liste identisch zu template/.github/workflows/security.yml (kanonische Fassung aus
+      # efa_meta), sie gilt plattformweit. Das Skript liest das Feld `license` aus dem
+      # Lockfile und installiert nichts; SPDX-Ausdrücke löst es auf, ein fehlendes Feld ist rot.
       #
-      # Compound-Strings ("(MPL-2.0 OR Apache-2.0)") muessen woertlich in der Liste
-      # stehen — license-checker vergleicht den gemeldeten String, er loest den
-      # SPDX-Ausdruck nicht auf. Ein angehaengtes `*` (Lizenz aus der LICENSE-Datei
-      # geraten statt deklariert, z. B. `MIT*`) wird beim Vergleich ignoriert.
-      #
-      # --excludePrivate: template/backend + template/frontend sind `private: true`
-      # und melden sich sonst als UNLICENSED. Das Repo-Root (@efa-one/sdk) ist NICHT
-      # private und deklariert korrekt Apache-2.0 — es laeuft regulaer durch das Gate.
+      # Das Repo-Root hat keine Laufzeit-Abhängigkeiten (alles peer + dev), das Gate ist dort
+      # leer. Der Job bleibt: Er ist Pflicht-Check und greift, sobald eine dazukommt.
       - name: Fail on non-permissive license
-        working-directory: ${{ matrix.dir }}
-        run: >
-          npx --yes license-checker --production --excludePrivate
-          --onlyAllow "MIT;MIT-0;ISC;Apache-2.0;BSD-2-Clause;BSD-3-Clause;0BSD;MPL-2.0;OFL-1.1;Unlicense;CC0-1.0;BlueOak-1.0.0;Python-2.0;(MPL-2.0 OR Apache-2.0)"
+        env:
+          LICENSE_ALLOW: "MIT;MIT-0;ISC;Apache-2.0;BSD-2-Clause;BSD-3-Clause;0BSD;MPL-2.0;OFL-1.1;Unlicense;CC0-1.0;BlueOak-1.0.0;Python-2.0;Zlib;EPL-2.0"
+        run: node template/scripts/check-licenses.mjs ${{ matrix.dir }}
 
-  # Abhängigkeits-Regeln des App-Scaffolds (template/scripts/check-deps.mjs):
+  # Abhängigkeits-Regeln für SDK und App-Scaffold (template/scripts/check-deps.mjs):
   # Begründung je neuer direkter Abhängigkeit, Mindestalter neuer Paketversionen,
-  # Wartung (deprecated, Repo archiviert, zwei Jahre ohne Release). Dieselbe
+  # Wartung (deprecated, Repo archiviert, zwei Jahre ohne Release), Verwendung, Herkunft
+  # und Obergrenze des Lockfiles. Dieselbe
   # Prüfung läuft in jeder App über den kanonischen Security-Gate; hier, damit das
   # Template selbst sauber bleibt, bevor es kopiert wird. Am PR gegen den Base-Commit,
   # beim Push gegen den Stand davor, sonst nur Wartung. Dependabot-PRs ohne Versionsalter.
   dependency-rules:
-    name: Dependency rules (template)
+    name: Dependency rules
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: check-deps
-        working-directory: template
         env:
           GITHUB_TOKEN: ${{ github.token }}
           # Nur wenn Dependabot den PR geöffnet UND diesen Lauf ausgelöst hat; ein Mensch,
@@ -146,13 +124,13 @@ jobs:
           set -euo pipefail
           case "$DEPS_BASE" in none|0000000000000000000000000000000000000000) DEPS_BASE=none ;; *)
             git fetch --no-tags --depth=1 origin "$DEPS_BASE" ;; esac
-          node scripts/check-deps.mjs --base "$DEPS_BASE"
+          node template/scripts/check-deps.mjs --base "$DEPS_BASE" . template/backend template/frontend
 
   trivy:
     name: Trivy filesystem scan
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.RUNNER_LABEL || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Scannt alle Lockfiles (Root + template/*) sowie die Dockerfiles des Scaffolds.
       # ignore-unfixed: keine Fehlschläge bei CVEs ohne verfügbaren Fix.
       - name: Trivy fs scan
@@ -182,7 +160,7 @@ jobs:
     name: Trivy secret scan (blockierend)
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.RUNNER_LABEL || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Angeglichen an die App-Repos (09/2026): versehentlich eingecheckte Secrets
       # sind selten False-Positives und blockieren deshalb den Merge — anders als
       # der Misconfig-Scan darunter. Vorher lief beides zusammen als report-only,
@@ -200,7 +178,7 @@ jobs:
     name: Trivy misconfig scan (report-only)
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.RUNNER_LABEL || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Prueft die Scaffold-Dockerfiles auf Haertungsluecken (root-User, fehlendes
       # cap_drop, ungepinnte Images). exit-code 0 = report-only: sichtbar machen,
       # ohne jeden Build zu brechen, solange die Container-Haertung noch laeuft.

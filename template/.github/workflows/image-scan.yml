@@ -53,7 +53,7 @@ jobs:
     outputs:
       suffixes: ${{ steps.d.outputs.suffixes }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: d
         name: Welche Images baut dieses Repo?
         run: |
@@ -97,7 +97,7 @@ jobs:
           echo "IMAGE=ghcr.io/${OWNER}/${REPO_NORM}-${{ matrix.suffix }}:${TAG}" >> "$GITHUB_ENV"
 
       - name: Login to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -108,7 +108,7 @@ jobs:
       - name: Image frisch aus GHCR ziehen
         run: docker pull "${{ env.IMAGE }}"
 
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
 
       # Identitäts-Allowlist = Kernel-Default COSIGN_IDENTITY_REGEXP (imageSignature.ts)
       # und kanonische ci/templates/shared/image-scan.yml — beim Erweitern alle drei ziehen.
@@ -123,7 +123,7 @@ jobs:
       # produziert per Definition CVEs OHNE Fix — würde man die ignorieren, wäre
       # das Gate blind für genau den Fall, den es fangen soll.
       - name: Trivy image scan — CRITICAL (blockierend)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: ${{ env.IMAGE }}
@@ -136,7 +136,7 @@ jobs:
       # regelmäßig HIGH-CVEs ohne Fix; die würden jeden Release rot machen. Wer
       # den Gate schärfer will, hebt severity oben auf CRITICAL,HIGH.
       - name: Trivy image scan — HIGH (informativ)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: ${{ env.IMAGE }}

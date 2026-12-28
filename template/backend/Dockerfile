@@ -3,7 +3,7 @@ FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc12928
 WORKDIR /app
 
 # Copy backend deps first for layer caching
-COPY backend/package*.json ./backend/
+COPY backend/package*.json backend/.npmrc ./backend/
 RUN cd backend && npm ci
 
 # Copy source files (template-core kommt als npm-Dep @efa-one/sdk via npm ci)
@@ -50,13 +50,13 @@ RUN if getent passwd klogd >/dev/null; then deluser klogd; fi \
  && if getent group klogd >/dev/null; then delgroup klogd; fi \
  && addgroup -S -g 101 app && adduser -S -u 100 -G app app
 
-COPY --from=builder /app/backend/package*.json ./
+COPY --from=builder /app/backend/package*.json /app/backend/.npmrc ./
 # npm nach dem Prod-Install wieder entfernen: der Runtime-Prozess startet mit
 # `node`, npm wird nie gebraucht. Beseitigt CVE-2026-59873 (node-tar DoS im
 # gebündelten npm des Base-Images, nur ein Build-Tool) + verkleinert die
 # Angriffsfläche. Trivy scannt das gemergte FS → das entfernte npm ist weg.
 RUN npm ci --omit=dev \
- && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm .npmrc
 
 COPY --from=builder /app/backend/dist ./dist
 

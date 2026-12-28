@@ -1,5 +1,5 @@
 import React from 'react';
-import * as RadixDialog from '@radix-ui/react-dialog';
+import * as DialogPrimitive from './dialogPrimitive.js';
 import { X } from 'lucide-react';
 import { guardDialogEscape } from './overlay.js';
 
@@ -42,9 +42,9 @@ export interface SidePanelProps {
 /** Nicht-modales Panel rechts neben einer Liste; Seite bleibt bedienbar, X/Escape schließen. */
 export function SidePanel({ open, onOpenChange, title, description, children, banner, footer, width = 'md', dataAttributes }: SidePanelProps) {
   return (
-    <RadixDialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
-      <RadixDialog.Portal>
-        <RadixDialog.Content
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={false}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
           data-efa-sidepanel=""
           {...dataAttributes}
           onInteractOutside={keepOpenOnOutsideInteraction}
@@ -54,23 +54,23 @@ export function SidePanel({ open, onOpenChange, title, description, children, ba
         >
           <div className="shrink-0 flex items-start justify-between gap-3 p-5 border-b border-[var(--color-border)]">
             <div className="min-w-0">
-              <RadixDialog.Title className="text-base font-semibold text-[var(--color-text-primary)] break-words">{title}</RadixDialog.Title>
+              <DialogPrimitive.Title className="text-base font-semibold text-[var(--color-text-primary)] break-words">{title}</DialogPrimitive.Title>
               {description && (
-                <RadixDialog.Description className="text-sm text-[var(--color-text-muted)] mt-0.5">{description}</RadixDialog.Description>
+                <DialogPrimitive.Description className="text-sm text-[var(--color-text-muted)] mt-0.5">{description}</DialogPrimitive.Description>
               )}
             </div>
-            <RadixDialog.Close
+            <DialogPrimitive.Close
               aria-label="Schließen"
               className="shrink-0 p-1 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] transition-colors"
             >
               <X className="w-4 h-4" />
-            </RadixDialog.Close>
+            </DialogPrimitive.Close>
           </div>
           {banner && <div className="shrink-0 px-5 pt-5">{banner}</div>}
           <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
           {footer && <div className="shrink-0 flex items-center justify-end gap-2 px-5 py-4 border-t border-[var(--color-border)]">{footer}</div>}
-        </RadixDialog.Content>
-      </RadixDialog.Portal>
-    </RadixDialog.Root>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

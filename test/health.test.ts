@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import express from 'express';
-import request from 'supertest';
+import request from './helpers/testRequest';
 import { createHealthRouter } from '../src/backend/health';
 
 function createTestApp(pool: any) {

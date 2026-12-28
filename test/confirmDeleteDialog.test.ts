@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createElement, isValidElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-/** Bestätigung vor dem Löschen (Teil von `useRecords`). Dialog als Stub, Radix rendert keine Portals im SSR. */
+/** Bestätigung vor dem Löschen (Teil von `useRecords`). Dialog als Stub, im SSR gibt es keine Portals. */
 const dialogProps: Array<Record<string, unknown>> = [];
 vi.mock('../src/frontend/ui/Dialog', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/frontend/ui/Dialog')>();

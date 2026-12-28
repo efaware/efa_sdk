@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.27.1
+efa-app-template-version: 1.28.0
 
 ## What this is
 
@@ -63,9 +63,17 @@ npm-Paket (auch `devDependencies`) und jedes neue OS-/`apk`-Paket:
    verteilt werden, bevor es einen CVE-Eintrag gibt. `backend/.npmrc` und
    `frontend/.npmrc` setzen dafür `min-release-age=7` (wirkt ab npm 11.10; ältere npm
    warnen „Unknown project config“ und ignorieren es, dann fängt es das Gate).
+   Dieselben Dateien schalten Installations-Skripte fremder Pakete ab (`ignore-scripts=true`);
+   die Dockerfiles kopieren sie mit, damit das auch beim Image-Bau gilt.
 3. **Keine Pakete, die nicht mehr gewartet werden.** Die eingesetzte Version ist nicht
    als deprecated markiert, das GitHub-Repository ist nicht archiviert, und das letzte
    Release ist höchstens **zwei Jahre** alt.
+
+Das Gate prüft außerdem zwei Dinge mit: **Benutzt** heißt, jede direkte Abhängigkeit wird im
+Code, in einer Konfiguration oder in einem Skript verwendet. Erkennt das Skript die Verwendung
+nicht, steht sie begründet in `efa.dependencyUsage`. **Obergrenze** heißt, `efa.lockfileMax`
+deckelt die Einträge im Lockfile. Bringt ein Paket mehr mit, entweder das Paket weglassen oder
+die Zahl im selben PR bewusst anheben (Ist-Wert plus höchstens 5).
 
 Dazu wie bisher: **Lizenz** permissiv (Allowlist im Security-Gate, Copyleft ist
 rückfragepflichtig), **Angriffsfläche** bewusst entscheiden, wenn das Paket fremde
@@ -81,18 +89,39 @@ Abhängigkeit wieder heraus, wenn dir keine ehrliche Begründung einfällt.
   "dependencyReasons": {
     "pdf-lib": "PDF-Export der Prüfberichte mit Formularfeldern; das PDF-Format selbst zu schreiben wäre ein eigenes Projekt."
   },
-  "dependencyExceptions": {}
+  "dependencyExceptions": {},
+  "lockfileMax": { "total": 288, "production": 107 }
 }
 ```
+
+**Datei-Uploads** brauchen kein Paket (`multer` gehört seit Template 1.28.0 nicht mehr dazu).
+Node zerlegt Multipart selbst, Express begrenzt vorher die Größe. Nach dem Auth-Guard
+einhängen, denn die Datei liegt im Speicher (also für einzelne Dateien bis etwa 20 MB):
+
+```ts
+const readBody = express.raw({ type: 'multipart/form-data', limit: '10mb', inflate: false }); // zu groß → 413
+
+router.post('/', requireAuth, readBody, async (req, res) => {
+  const headers = { 'content-type': req.headers['content-type'] ?? '' };
+  const form = await new Response(req.body, { headers }).formData().catch(() => null);
+  const file = form?.get('file');
+  if (!(file instanceof File)) return res.status(400).json({ error: 'Datei fehlt' });
+  const data = Buffer.from(await file.arrayBuffer());
+  // Typ am Inhalt prüfen (file.type kommt vom Client) und unter eigenem Namen ablegen, nie unter file.name.
+});
+```
+
+Heißt `Response` in der Datei schon der Typ aus `express`, `globalThis.Response` schreiben.
 
 **Ausnahmen** stehen begründet in `efa.dependencyExceptions` (Schlüssel `paket` oder
 `paket@version`), z. B. ein Paket ohne Release seit zwei Jahren, das trotzdem fertig und
 unverzichtbar ist, oder ein dringender Sicherheitsfix, der jünger als 7 Tage ist (dann
 einmalig `npm install <paket>@<version> --min-release-age=0`). Eine Ausnahme ist die
-Ausnahme: zuerst den Ersatz durch eigenen Code prüfen. Die Ausnahmen, die das Template
-selbst mitbringt (`ts-node`, `tsconfig-paths`), sind zum Ablösen markiert. `cookie-parser`
-ist seit Template 1.20.1 durch eigenen Code ersetzt (`backend/src/middleware/cookies.ts`,
-rund 30 Zeilen): das Muster für solche Fälle.
+Ausnahme: zuerst den Ersatz durch eigenen Code prüfen. Für Versionsalter und Herkunft gilt
+nur `paket@version`, damit die nächste Version wieder geprüft wird. Das Template selbst braucht keine.
+Muster für eigenen Code statt Paket: `backend/src/middleware/cookies.ts` (statt
+`cookie-parser`, rund 30 Zeilen), `backend/scripts/ts-register.cjs` (statt `ts-node` und
+`tsconfig-paths`) und `backend/test/helpers/testRequest.ts` (statt `supertest`).
 
 **Prüfen:** `node scripts/check-deps.mjs` (lokal gegen `origin/main`, auch Teil von
 `scripts/ci-local.sh`). In CI läuft dieselbe Prüfung im Security-Gate
@@ -103,7 +132,7 @@ ohne Versionsalter, weil dessen Cooldown (7 Tage) schon greift. Eigene Pakete
 
 Keine `DEPENDENCIES.md` pflegen — Versionen, Transitive und Hashes stehen im
 `package-lock.json`, die Begründung im `package.json`. CVEs und Lizenzen prüfen
-Dependabot, Trivy und `license-checker` automatisch; ohne die Workflows deckt
+Dependabot, Trivy und `scripts/check-licenses.mjs` automatisch; ohne die Workflows deckt
 `scripts/ci-local.sh` dieselben Prüfungen lokal ab.
 
 #### `overrides` in `backend/package.json` — warum, und wann sie wieder weg darf
@@ -221,10 +250,10 @@ zusätzlich die interne `TESTING.md`; hier nur, was für diese App-Vorlage gilt.
 
 | Ort | Inhalt |
 |---|---|
-| `backend/test/helpers/` | geteilte Bausteine: `sqliteDb` (echte Temp-SQLite aus `schema.sqlite.sql`), `testApp` (Express-App um einen Router) |
+| `backend/test/helpers/` | geteilte Bausteine: `sqliteDb` (echte Temp-SQLite aus `schema.sqlite.sql`), `testApp` (Express-App um einen Router), `testRequest` (HTTP-Aufrufe gegen eine Express-App, Schreibweise wie `supertest`) |
 | `backend/test/factories/` | typsichere Factories für Domänenobjekte |
 | `backend/src/__tests__/unit/` | reine Logik, I/O gemockt |
-| `backend/src/__tests__/routes/` | supertest gegen den echten Router-Stack |
+| `backend/src/__tests__/routes/` | HTTP-Aufrufe (`testRequest`) gegen den echten Router-Stack |
 
 **`backend/test/**` liegt bewusst außerhalb `src/`** und ist in `tsconfig.json`
 ausgeschlossen — Testcode darf nie im `dist/` landen. Weil Vitest per esbuild
@@ -1273,7 +1302,7 @@ nachdem mehrere Apps inkonsistente Listen produziert haben.
    Destruktive Bulk-Aktionen behalten den **Bestätigungsdialog** — „ohne
    Dialog" meint hier „ohne pro-Item-Eingabe", nicht „ohne Bestätigung".
 3. **Spalten-Header als Trigger:** Klick auf eine Spalten-Überschrift öffnet
-   ein Radix Popover/DropdownMenu mit:
+   ein `Popover`/`DropdownMenu` (SDK) mit:
    - Sortieren aufsteigend
    - Sortieren absteigend
    - Filtern → öffnet einen Spalten-Filter-Dialog (typabhängig:
