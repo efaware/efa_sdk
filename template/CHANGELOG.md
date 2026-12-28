@@ -2,6 +2,17 @@
 
 All notable changes to this template will be documented here.
 
+## [1.29.1] - 2026-12-28
+
+### Fixed
+
+- **Startfehler werden wieder gemeldet.** Express 5 ruft den Callback von `app.listen` auch bei einem Fehler auf. Bei belegtem Port stand deshalb „Server started“ im Log, und der Prozess endete ohne Fehlermeldung mit Exit-Code 0. `src/index.ts` meldet den Fehler jetzt und endet mit Exit-Code 1.
+- **`scripts/ts-register.cjs`** löst `./foo.js` auf `foo.ts` auf, wie `tsc` und tsx.
+
+### Upgrade für bestehende Apps
+
+Apps auf Express 5: den Block `if (err) { … }` am Anfang des `app.listen`-Callbacks in `backend/src/index.ts` übernehmen.
+
 ## [1.29.0] - 2026-12-28
 
 ### Changed

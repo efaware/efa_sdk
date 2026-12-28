@@ -16,7 +16,7 @@
  */
 /* eslint-disable @typescript-eslint/no-require-imports -- wird per `node -r` als CommonJS geladen */
 'use strict';
-const { readFileSync, readdirSync } = require('node:fs');
+const { existsSync, readFileSync, readdirSync } = require('node:fs');
 const nodeModule = require('node:module');
 const path = require('node:path');
 
@@ -51,6 +51,15 @@ function register() {
       }));
     }
     mod._compile(outputText, file);
+  };
+  // `./foo.js` meint in TypeScript die Quelle `foo.ts`, so sehen es auch `tsc` und tsx.
+  const resolveFilename = nodeModule._resolveFilename;
+  nodeModule._resolveFilename = function (request, parent, ...rest) {
+    if (/^\.\.?\/.*\.js$/.test(request) && parent?.filename?.endsWith('.ts')) {
+      const source = path.resolve(path.dirname(parent.filename), `${request.slice(0, -3)}.ts`);
+      if (existsSync(source)) return source;
+    }
+    return resolveFilename.call(this, request, parent, ...rest);
   };
   // Zeilennummern in Stacktraces beziehen sich damit auf die .ts-Datei.
   process.setSourceMapsEnabled(true);
