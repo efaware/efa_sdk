@@ -28,9 +28,9 @@ RUN cd backend && npm ci
 COPY backend/tsconfig.json ./backend/
 COPY backend/src/ ./backend/src/
 RUN cd backend && npm run build
-# Nicht-TS-Assets (beide Schema-Dialekte) an die kompilierte Stelle kopieren.
-RUN cp backend/src/db/schema.sql        backend/dist/db/schema.sql \
- && cp backend/src/db/schema.sqlite.sql backend/dist/db/schema.sqlite.sql
+# Nicht-TS-Assets an die kompilierte Stelle kopieren (locales nur, wenn das Backend eigene Texte hat).
+RUN cp backend/src/db/schema.sqlite.sql backend/dist/db/schema.sqlite.sql \
+ && if [ -d backend/src/locales ]; then cp -R backend/src/locales backend/dist/; fi
 
 # ─── Runtime ──────────────────────────────────────────────────────────────────
 FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f

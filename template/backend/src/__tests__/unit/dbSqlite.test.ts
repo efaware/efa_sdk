@@ -351,13 +351,13 @@ describe('createSqlitePool – Initialisierung über SQLITE_PATH', () => {
     expect(mkdirSpy).toHaveBeenCalledWith('/app/data', { recursive: true });
   });
 
-  it('aktiviert PRAGMA foreign_keys, sodass ein ungültiger owner_id-Verweis scheitert', async () => {
+  it('aktiviert PRAGMA foreign_keys, sodass ein Verweis auf einen unbekannten Benutzer scheitert', async () => {
     // Arrange
     const fremd = nextUuid();
 
     // Act + Assert
     await expect(
-      db.pool.query(`INSERT INTO example_items (owner_id, title) VALUES ($1, $2)`, [fremd, 'Titel']),
+      db.pool.query(`INSERT INTO view_preferences (user_id, list_id, prefs) VALUES ($1, 'l', '{}')`, [fremd]),
     ).rejects.toThrow(/FOREIGN KEY/i);
   });
 
@@ -369,7 +369,7 @@ describe('createSqlitePool – Initialisierung über SQLITE_PATH', () => {
     expect(rows[0].journal_mode).toBe('wal');
   });
 
-  it('schreibt einen gültigen owner_id-Verweis auf einen existierenden app_user', async () => {
+  it('schreibt einen gültigen Verweis auf einen existierenden app_user', async () => {
     // Arrange
     const user = makeAppUser({ converge_id: 'c-owner', name: 'Owner' });
     const inserted = await db.pool.query<{ id: string }>(
@@ -378,9 +378,8 @@ describe('createSqlitePool – Initialisierung über SQLITE_PATH', () => {
     );
 
     // Act
-    const result = await db.pool.query(`INSERT INTO example_items (owner_id, title) VALUES ($1, $2)`, [
+    const result = await db.pool.query(`INSERT INTO view_preferences (user_id, list_id, prefs) VALUES ($1, 'l', '{}')`, [
       inserted.rows[0].id,
-      'Mein Eintrag',
     ]);
 
     // Assert

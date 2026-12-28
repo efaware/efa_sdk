@@ -17,7 +17,9 @@ RUN cd backend && npm run build
 # Copy non-TS assets (schema.sql etc.) to compiled output location.
 # Apps that bundle additional non-TS files (YAML configs, templates, etc.)
 # should add their own COPY/RUN steps here.
-RUN cp backend/src/db/schema.sql backend/dist/db/schema.sql
+# locales gibt es nur, wenn das Backend eigene Texte mitbringt.
+RUN cp backend/src/db/schema.sql backend/dist/db/schema.sql \
+ && if [ -d backend/src/locales ]; then cp -R backend/src/locales backend/dist/; fi
 
 # ─── Runtime image ────────────────────────────────────────────────────────────
 FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f

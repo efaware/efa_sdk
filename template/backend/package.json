@@ -11,33 +11,32 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "lint": "eslint ."
   },
   "dependencies": {
     "@efa-one/sdk": "^2.5.0",
-    "cors": "^2.8.5",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.23.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/cors": "^2.8.17",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.9",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.11.11",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.15.0",
+    "eslint": "^10.17.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "^8.74.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.0.5"
   },
   "efa": {
     "dependencyReasons": {},
     "dependencyExceptions": {},
     "lockfileMax": {
-      "total": 288,
+      "total": 286,
       "production": 107
     }
   }

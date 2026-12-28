@@ -14,6 +14,7 @@ import react from '@vitejs/plugin-react';
 const perFileThresholds = {
   'src/api.ts': { lines: 100, statements: 100, functions: 100, branches: 85 },
   'src/convergeApi.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
+  'src/lib/i18n.tsx': { lines: 100, statements: 100, functions: 100, branches: 95 },
   'src/types.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
   'src/hooks/useConvergeAuth.ts': { lines: 90, statements: 86, functions: 73, branches: 78 },
 };

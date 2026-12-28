@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import { Pool, types } from 'pg';
 import { createSqlitePool, SqlitePool } from './dbSqlite';
 
 /**
@@ -27,6 +27,9 @@ if (isSqlite) {
   if (!process.env.DATABASE_URL) {
     throw new Error('DATABASE_URL environment variable is required (DB_DRIVER=postgres)');
   }
+  // DATE bleibt 'JJJJ-MM-TT', wie in SQLite. `pg` macht daraus sonst Mitternacht Ortszeit, und in
+  // JSON (UTC) steht dann der Vortag.
+  types.setTypeParser(types.builtins.DATE, (value) => value);
   pgPool = new Pool({ connectionString: process.env.DATABASE_URL });
   pgPool.on('error', (err) => {
     console.error(

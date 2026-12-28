@@ -92,7 +92,7 @@ To perform a migration:
 2. Use it as a Claude Code prompt:
    > "Read MIGRATION_1_to_2.md and perform the described migration in this repo.
    > Ask me before changing files that contain business logic."
-3. Update `converge-template-version` in `CLAUDE.md` after migration
+3. Update `efa-app-template-version` in `CLAUDE.md` after migration
 
 ## Health Checks
 

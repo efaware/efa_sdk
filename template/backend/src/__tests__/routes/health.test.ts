@@ -18,11 +18,13 @@ const app = buildTestApp('/health', healthRouter);
 const ORIGINAL_VERSION = process.env.npm_package_version;
 
 beforeEach(() => {
+  vi.stubEnv('APP_VERSION', undefined);
   mockQuery.mockReset();
   mockQuery.mockResolvedValue({ rows: [{ '?column?': 1 }], rowCount: 1 });
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   if (ORIGINAL_VERSION === undefined) delete process.env.npm_package_version;
   else process.env.npm_package_version = ORIGINAL_VERSION;
 });
@@ -36,6 +38,22 @@ describe('GET /health – Liveness', () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
     expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['v1.2.3', 'v1.2.3'], // Image-Tag aus der CI gewinnt
+    ['dev', '4.2.0'], // Vorgabe im Dockerfile (lokaler Bau) ist keine Version
+    ['', '4.2.0'],
+  ])('APP_VERSION=%j ergibt Version %s', async (tag, expected) => {
+    // Arrange
+    vi.stubEnv('APP_VERSION', tag);
+    process.env.npm_package_version = '4.2.0';
+
+    // Act
+    const res = await request(app).get('/health');
+
+    // Assert
+    expect(res.body.version).toBe(expected);
   });
 
   it('gibt die Paketversion aus npm_package_version zurück', async () => {

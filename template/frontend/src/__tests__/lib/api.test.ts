@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { apiFetch } from '../../api';
+import { ApiError, apiFetch } from '../../api';
 import { setApiBase, getApiBase } from '../../convergeApi';
 
 /**
@@ -85,6 +85,21 @@ describe('apiFetch', () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ items: [1, 2] }));
 
     await expect(apiFetch<{ items: number[] }>('/api/items')).resolves.toEqual({ items: [1, 2] });
+  });
+
+  it('kommt mit 204 ohne Inhalt zurecht (Löschen)', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await expect(apiFetch('/api/items/1', { method: 'DELETE' })).resolves.toBeUndefined();
+  });
+
+  it('wirft ApiError mit Statuscode, damit eine Seite 404 von anderen Fehlern unterscheidet', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'Nicht gefunden.' }, { ok: false, status: 404 }));
+
+    const err = await apiFetch('/api/items/9').catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ status: 404, message: 'Nicht gefunden.' });
   });
 
   it('wirft die Fehlermeldung des Backends, wenn eine da ist', async () => {

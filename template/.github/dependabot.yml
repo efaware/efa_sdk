@@ -1,9 +1,9 @@
 # Automatisierte Dependency-Updates (Bot öffnet wöchentlich PRs).
-# Ergänzt DEPENDENCIES.md + die Vetting-Regel: findet veraltete/EOL-Pakete
-# strukturell, statt per Hand-Audit.
+# Findet veraltete und nicht mehr gepflegte Pakete von selbst, statt per Hand-Audit.
 #
 # Layout: 3-Container-Stack (eigene Dockerfiles in backend/ + frontend/).
-# Single-Container-Apps setzen die docker-Blöcke auf `directory: "/"` (Dockerfile.single).
+# Single-Container-Apps: beide docker-Blöcke durch einen mit `directory: "/"` ersetzen
+# (Dockerfile.single), den docker-compose-Block löschen (kein Postgres).
 #
 # ── Cooldown (Mindest-Release-Alter) ────────────────────────────────────────
 # Dependabot oeffnet fuer eine neue Version erst NACH Ablauf des Cooldowns einen

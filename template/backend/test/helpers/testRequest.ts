@@ -197,7 +197,10 @@ export class TestCall implements PromiseLike<TestResponse> {
         };
         res.on('error', fail);
         if (this.parser) {
-          this.parser(res, (error, parsed) => { if (error) fail(error); else finish(parsed, ''); });
+          // Wirft der Parser selbst, wäre das hier sonst ein unbehandelter Fehler außerhalb des Tests.
+          try {
+            this.parser(res, (error, parsed) => { if (error) fail(error); else finish(parsed, ''); });
+          } catch (error) { fail(error); }
           return;
         }
         const chunks: Buffer[] = [];

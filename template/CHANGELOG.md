@@ -2,12 +2,48 @@
 
 All notable changes to this template will be documented here.
 
+## [1.31.2] - 2026-12-28
+
+### Changed
+
+- **`@efa-one/sdk` ^2.5.0** in Backend und Frontend (bisher ^2.4.0).
+
+## [1.31.1] - 2026-12-28
+
+### Fixed
+
+- **Das Backend kennt seine Version.** `docker-image.yml` reicht `APP_VERSION` auch an das Backend-Image durch (bisher nur an das Frontend), und `/health` meldet diesen Image-Tag statt `unknown`. Bestehende Apps übernehmen beides: die zwei `build-args`-Zeilen im Workflow und `backend/src/routes/health.ts`.
+
+## [1.31.0] - 2026-12-28
+
+### Changed
+
+- **Neue Apps starten mit noch weniger Paketen.** `cors` ist raus, `backend/src/middleware/cors.ts` lässt dieselben Origins zu und beantwortet nur noch echte Preflights erlaubter Origins selbst. `CLAUDE.md` → „Abhängigkeiten“ nennt je Paket, das die efa-one-Apps ausgebaut haben, den Ersatz.
+
+### Added
+
+- **Testhelfer für Postgres und fremde Dienste** (`backend/test/helpers/pgDocker.ts`, `pgContainer.ts`, `pgGlobalSetup.ts`, `mockHttp.ts`) statt `@testcontainers/postgresql` und `msw`. Dazu `npm run test:integration` mit einem ersten Test des Schemas.
+- **`backend/test/helpers/session.ts`** (`loginAs`) für Tests geschützter Routen mit bestimmten Rechten.
+- **`frontend/src/lib/i18n.tsx`** für Apps mit mehreren Sprachen, statt `i18next`.
+- **Gespeicherte Tabellenansichten liegen bei:** `backend/src/routes/viewPreferences.ts` und die Tabelle `view_preferences`.
+- **`backend/src/middleware/errors.ts`:** Fehler aus Routen und Body-Parsern (zu groß, kaputtes JSON) kommen als JSON statt als HTML-Seite.
+- Muster für tägliche Aufgaben ohne `node-cron` (`CLAUDE.md` → „Tägliche Aufgaben“).
+
+### Fixed
+
+- **`apiFetch`** meldete nach einer Antwort 204 (etwa beim Löschen) einen Fehler. Fehler sind jetzt `ApiError` mit `status`.
+- **DATE-Spalten aus PostgreSQL** kommen als `JJJJ-MM-TT`. Vorher stand in der Antwort der API der Vortag.
+- **`Dockerfile.single`** braucht `schema.sql` nicht mehr. Beide Dockerfiles kopieren `backend/src/locales`, falls vorhanden.
+
+### Upgrade für bestehende Apps
+
+`cors` ersetzen: `middleware/cors.ts` samt Test übernehmen, in `index.ts` den CORS-Block durch `app.use(corsFromEnv());` ersetzen, `cors` und `@types/cors` entfernen, Lockfile unter `linux/amd64` neu erzeugen und `efa.lockfileMax` senken. Die übrigen Bausteine sind freiwillig. Empfohlen: `middleware/errors.ts` als letzte Middleware einhängen, `api.ts` übernehmen und in `db.ts` den DATE-Parser setzen (vorher prüfen, ob Code `Date`-Objekte aus DATE-Spalten erwartet).
+
 ## [1.30.0] - 2026-12-28
 
 ### Changed
 
 - **Rundere Ecken.** `--border-radius-sm|md|lg` = 8/12/16 px statt 6/8/12 px, dieselben Werte wie in efa chat. Zugleich gilt eine neue Zuordnung: `sm` für Bedienelemente (Buttons, Felder, Badges), `md` für Karten, Tabellen und Hinweise, `lg` für Dialoge, Menüs und Panels. Bisher standen Buttons und Felder auf `md`. Regel: `CLAUDE.md` → „Runde Ecken“.
-- **`@efa-one/sdk` ^2.5.0** in Backend (bisher ^2.1.0) und Frontend (bisher ^2.4.0).
 
 ### Removed
 

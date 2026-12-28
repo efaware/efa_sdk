@@ -111,9 +111,9 @@ router.get('/items',        requireAdminOrPermission('myapp.default', 'myapp.adm
 `useConvergeAuth()` loads permissions immediately after the token exchange via `GET /api/auth/permissions` (which the backend serves by calling `getUserPermissions()` under the hood). They live as `user.permissions: string[]` on the `AppUser`:
 
 ```ts
-// requires an @efa-one/sdk release after 1.22.0 (proposed 1.23.0); older SDKs:
-// compare against ['efa-all', 'converge-admin'] as App.tsx does.
-import { isPlatformAdmin } from '@efa-one/sdk/frontend';
+// Always import from the single module: '@efa-one/sdk/frontend' also loads the i18next helper
+// and breaks the build without those packages.
+import { isPlatformAdmin } from '@efa-one/sdk/frontend/platformAdmin';
 
 const { user } = useConvergeAuth();
 const isAdmin   = isPlatformAdmin(user?.permissions);   // efa-all (+ legacy converge-admin)
