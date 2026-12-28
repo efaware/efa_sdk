@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DataTable, buildRenderItems, type ColumnDef, type DataTableSelectionProps } from '../src/frontend/ui/DataTable';
+import { DataTable, buildRenderItems, rowStyleFor, type ColumnDef, type DataTableSelectionProps } from '../src/frontend/ui/DataTable';
 
 /** Nicht wählbare Zeilen (`selection.isSelectable`) und Zeilenstil (`rowStyle`). */
 interface Row { id: string; name: string; fixed?: boolean }
@@ -54,6 +54,13 @@ describe('DataTable – rowStyle', () => {
 
   it('eine angehakte Zeile zeigt die Auswahlfarbe', () => {
     expect(rowOf(render({ selected: new Set(['s']) }, { rowStyle }), 's')).toContain('rgba(99,102,241,0.07)');
+  });
+
+  it('nie background und backgroundColor zugleich, sonst verliert React die Farbe beim Abwählen', () => {
+    const own = { backgroundColor: 'gold', opacity: 0.8 };
+    expect(rowStyleFor(own, true)).toEqual({ opacity: 0.8, background: 'rgba(99,102,241,0.07)' });
+    expect(rowStyleFor(own, false)).toBe(own);
+    expect(rowStyleFor(undefined, false)).toBeUndefined();
   });
 
   it('färbt den Kopf der zugeklappten Gruppe, die so eine Zeile enthält', () => {

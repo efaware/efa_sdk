@@ -838,7 +838,7 @@ Bestands-Apps auf Tailwind v3 tragen den Pfad stattdessen in `content` der
 | `Popover` | Kleines Formular oder Details an einem Auslöser (Filter, Schnelleinstellung). Aktionslisten bleiben `DropdownMenu`. |
 | `Avatar` / `CopyButton` / `Separator` / `Kbd` | Personenbild mit Initialen, Kopieren mit Bestätigung, Trennlinie, Tastenkürzel. |
 | `Alert` | Fehler-/Status-**Banner** in Formularen/Dialogen — variants: `error`, `success`, `warning`, `info`; ab SDK 1.25 immer mit „×" oben rechts (ohne `onDismiss` blendet es sich selbst aus — nur für feste Hinweise; Meldungen aus App-State immer mit `onDismiss`, sonst bleibt derselbe Fehler nach dem Schließen verborgen; `dismissible={false}` schaltet das „×" ab — **nicht verwenden**: jede Meldung muss sich schließen lassen, auch feste Hinweise und Warnungen aus Läufen). Nie handgerollt (Kontrast-Falle, siehe Regel unten). |
-| `Dialog` | Confirmations, forms in modal. Always use for destructive actions. Breite über `size` (`sm`…`6xl`, Default `3xl` = 768 px, seit SDK 1.24) — nicht per `className` überschreiben. Kurze Bestätigungen („Wirklich löschen?“) mit `size="sm"`, sonst stehen zwei Zeilen Text in einem 768 px breiten Kasten. **Höhe** ist auf `90vh` gedeckelt: der Body scrollt, Header und Footer stehen fest — Formulare dürfen also beliebig lang werden, der Speichern-Button bleibt erreichbar. Ein Banner, das beim Scrollen sichtbar bleiben muss (Fehler/Validierung), gehört in den `banner`-Slot, **nicht** in `children`. |
+| `Dialog` | Confirmations, forms in modal. Always use for destructive actions. Breite über `size` (`sm`…`6xl`, Default `3xl` = 768 px, seit SDK 1.24) — nicht per `className` überschreiben. Kurze Bestätigungen („Wirklich löschen?“) mit `size="sm"`, sonst stehen zwei Zeilen Text in einem 768 px breiten Kasten. **Höhe** ist auf `90vh` gedeckelt: der Body scrollt, Header und Footer stehen fest — Formulare dürfen also beliebig lang werden, der Speichern-Button bleibt erreichbar. Ein Banner, das beim Scrollen sichtbar bleiben muss (Fehler/Validierung), gehört in den `banner`-Slot, **nicht** in `children`. Ab SDK 2.5: `headerExtra` (fester Bereich unter dem Titel), `height="fill"` (feste Höhe). |
 | `RecordDialog` | Lesen/Bearbeiten **kleiner Einträge ohne eigene Adresse** (Einstellungen, Kataloge, Unterpositionen). Geschäftsobjekte bekommen eine Detailseite mit sprechender URL (siehe „Sprechende URLs und Detailseiten"). Breite wie beim `Dialog` über `size` (Default 768 px). |
 | `useRecords` | Fertiger Ablauf für CRUD-Listen (laden, anlegen, bearbeiten, löschen) zu `RecordDialog` + `ConfirmDeleteDialog`. Statt eigener `save()`-Funktionen. |
 | `ConfirmDeleteDialog` | Bestätigung vor dem Löschen (`size="sm"`, Fehlerbanner). |
@@ -850,7 +850,7 @@ Bestands-Apps auf Tailwind v3 tragen den Pfad stattdessen in `content` der
 | `Tooltip` | Hints on icon-only buttons. |
 | `EmptyState` | Every list/table that can have zero items. |
 | `Skeleton` | Initial data loading — not for button submit states (use `Button loading` instead). |
-| `DataTable` | **Pflicht** für jede Liste/Tabelle (siehe „Listen-Verhalten" weiter unten). |
+| `DataTable` | **Pflicht** für jede Liste/Tabelle (siehe „Listen-Verhalten" weiter unten). Ab SDK 2.5: `selection.isSelectable` (Zeile ohne Checkbox), `rowStyle` (Zeile tönen). |
 
 **Icons:** import from `frontend/src/lib/icons.ts` for the curated set, or directly from `lucide-react`.
 Sizes: `w-4 h-4` inline, `w-5 h-5` standalone. Never use other icon libraries.

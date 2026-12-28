@@ -545,6 +545,16 @@ export function collectAllGroupKeys<T>(
   return keys;
 }
 
+/**
+ * Stil einer Zeile: angehakt gewinnt die Auswahlfarbe. `backgroundColor` fällt dann weg statt
+ * neben `background` zu stehen, sonst löscht React es beim Abwählen und setzt es nicht neu.
+ */
+export function rowStyleFor(own: React.CSSProperties | undefined, isChecked: boolean): React.CSSProperties | undefined {
+  if (!isChecked) return own;
+  const { backgroundColor: _own, ...rest } = own ?? {};
+  return { ...rest, background: 'rgba(99,102,241,0.07)' };
+}
+
 // ─── Komponente ───────────────────────────────────────────────────────────────
 
 export function DataTable<T, K extends string | number>({
@@ -1042,7 +1052,7 @@ export function DataTable<T, K extends string | number>({
             const row = item.row!;
             const key = rowKey(row);
             const isChecked = selection?.selected.has(key) ?? false;
-            const customStyle = rowStyle?.(row);
+            const ownStyle = rowStyleFor(rowStyle?.(row), isChecked);
             // Indentation der Daten-Rows passend zur letzten Gruppen-Ebene.
             const rowIndent = groupBy.length > 0 ? 12 + groupBy.length * 18 : undefined;
 
@@ -1055,7 +1065,7 @@ export function DataTable<T, K extends string | number>({
                   key={`r:${String(key)}:${idx}`}
                   data-efa-row={String(key)}
                   className={`flex flex-col gap-1.5 px-3 py-3 border-b border-[var(--color-border)] ${onRowClick ? 'cursor-pointer hover:bg-[var(--color-surface-raised)]' : ''}`}
-                  style={{ ...customStyle, ...(isChecked ? { background: 'rgba(99,102,241,0.07)' } : {}), paddingLeft: rowIndent }}
+                  style={{ ...ownStyle, paddingLeft: rowIndent }}
                   onClick={() => onRowClick?.(row)}
                 >
                   {selection && canSelect(row) && (
@@ -1093,9 +1103,8 @@ export function DataTable<T, K extends string | number>({
                 data-efa-row={String(key)}
                 className={`grid items-center min-w-min px-3 py-2 text-sm border-b border-[var(--color-border)] ${onRowClick ? 'cursor-pointer hover:bg-[var(--color-surface-raised)]' : ''}`}
                 style={{
-                  ...customStyle,
+                  ...ownStyle,
                   gridTemplateColumns: 'var(--dt-cols)',
-                  ...(isChecked ? { background: 'rgba(99,102,241,0.07)' } : {}),
                   paddingLeft: rowIndent,
                 }}
                 onClick={() => onRowClick?.(row)}
