@@ -124,8 +124,8 @@ Beim Bearbeiten der App liest Claude diese Datei, BEVOR er Code schreibt — bea
 - Status: ⏳ offen
 - Antwort:
 - Ableitung:
-  - `frontend/src/locales/{de,…}/common.json` anlegen
-  - `initI18n()` in `frontend/src/main.tsx` mit Sprach-Liste
+  - nur Deutsch: Texte direkt im Code, `frontend/src/lib/i18n.tsx` samt Test löschen
+  - mehrere Sprachen: `frontend/src/locales/{de,…}.json` + `frontend/src/lib/i18n.tsx` (`CLAUDE.md` → „Mehrere Sprachen“)
   - `loadLocales()` im Backend, falls Backend-Texte zurückgegeben werden
 
 ---

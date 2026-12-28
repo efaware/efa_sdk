@@ -2,6 +2,21 @@
 
 All notable changes to this template will be documented here.
 
+## [1.31.0] - 2026-12-28
+
+### Changed
+
+- **Neue Apps starten mit noch weniger Paketen.** `cors` ist raus, `backend/src/middleware/cors.ts` übernimmt mit demselben Verhalten. `CLAUDE.md` → „Abhängigkeiten“ nennt je Paket, das die efa-one-Apps ausgebaut haben, den Ersatz.
+
+### Added
+
+- **Testhelfer für Postgres und fremde Dienste** (`backend/test/helpers/pgDocker.ts`, `pgContainer.ts`, `pgGlobalSetup.ts`, `mockHttp.ts`) statt `@testcontainers/postgresql` und `msw`. Dazu `npm run test:integration` mit einem ersten Test des Schemas.
+- **`frontend/src/lib/i18n.tsx`** für Apps mit mehreren Sprachen, statt `i18next`.
+
+### Upgrade für bestehende Apps
+
+`cors` ersetzen: `middleware/cors.ts` samt Test übernehmen, in `index.ts` den CORS-Block durch `app.use(corsFromEnv());` ersetzen, `cors` und `@types/cors` entfernen, Lockfile unter `linux/amd64` neu erzeugen und `efa.lockfileMax` senken. Die übrigen Bausteine sind freiwillig.
+
 ## [1.29.1] - 2026-12-28
 
 ### Fixed

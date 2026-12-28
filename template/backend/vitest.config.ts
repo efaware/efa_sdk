@@ -9,14 +9,10 @@ import { defineConfig } from 'vitest/config';
  *                          gegen eine Temp-SQLite. Hook- und PR-Gate-tauglich.
  *   npm run test:coverage → dieselbe Suite + Coverage-Gate (so läuft die CI).
  *
- * Verbindlicher Standard: TESTING.md im Meta-Repo. MSW ist hier bewusst NICHT
- * eingerichtet — das Scaffold ruft noch keine andere App auf. Sobald die App
- * `serviceClient`/`resolveService` nutzt, `test/msw/{server,handlers}.ts` aus
- * dem Kernel übernehmen und hier als `setupFiles` eintragen.
- *
- * DB-Integrationstests gegen eine echte Postgres (Testcontainers) gehören in
- * `src/__tests__/integration/` und in eine eigene `vitest.integration.config.ts`
- * — `npm test` soll ohne Docker laufen.
+ * Aufrufe an andere Dienste beantwortet `test/helpers/mockHttp.ts` (Schreibweise wie `msw`,
+ * Beispiel in CLAUDE.md → „Tests“). DB-Integrationstests gegen eine echte Postgres liegen in
+ * `src/__tests__/integration/` und laufen mit `vitest.integration.config.ts`
+ * (`npm run test:integration`) — `npm test` soll ohne Docker laufen.
  */
 
 /**
@@ -46,6 +42,7 @@ const perFileThresholds = {
   'src/routes/openapi.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
   'src/routes/dev.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
   'src/middleware/cookies.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
+  'src/middleware/cors.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
 };
 
 // Die Config wird immer aus dem Backend-Root geladen (dort läuft `npm test`).

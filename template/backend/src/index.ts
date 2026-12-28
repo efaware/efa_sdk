@@ -1,5 +1,4 @@
 import express from 'express';
-import cors, { CorsOptions } from 'cors';
 import path from 'path';
 import { pool } from './db';
 import { initDb } from './db/init';
@@ -12,6 +11,7 @@ import { registerApiMetadata } from '@efa-one/sdk/backend/apiRegistry';
 import { onUserDeleted } from '@efa-one/sdk/backend/userDeletions';
 import { deleteUserData } from './userDeletions';
 import { readCookies } from './middleware/cookies';
+import { corsFromEnv } from './middleware/cors';
 
 // ─── Structured logging ───────────────────────────────────────────────────────
 
@@ -25,27 +25,7 @@ const app = express();
 const PORT = parseInt(process.env.PORT ?? '3001', 10);
 const SERVICE_KEY = process.env.SERVICE_KEY ?? 'template_app';
 
-// CORS: Allowlist über CORS_ORIGINS (kommasepariert). Fallback prod-sicher
-// (Finding #7): Produktion ohne CORS_ORIGINS erlaubt keine Cross-Origin-Credentials
-// (sonst spiegelt cors jede Origin mit credentials:true zurück). Dev spiegelt weiter.
-const corsOrigins = process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean);
-let corsOrigin: CorsOptions['origin'];
-if (corsOrigins && corsOrigins.length > 0) {
-  corsOrigin = (origin, callback) => {
-    if (!origin || corsOrigins.includes(origin)) callback(null, true);
-    else callback(new Error('CORS-Origin nicht erlaubt'));
-  };
-} else if (process.env.NODE_ENV === 'production') {
-  console.warn(JSON.stringify({ level: 'warn', msg: 'CORS_ORIGINS nicht gesetzt — Cross-Origin-Credentials in Produktion deaktiviert.' }));
-  corsOrigin = false;
-} else {
-  // Dev ohne CORS_ORIGINS: NUR lokale Entwicklungs-Origins spiegeln. `origin: true`
-  // würde jede beliebige Origin mit `credentials: true` zurückspiegeln — für einen
-  // Browser-Angreifer ein Freifahrtschein auf die App-Session. Wer in Dev eine andere
-  // Origin braucht (LAN-IP, Codespace), setzt CORS_ORIGINS explizit.
-  corsOrigin = [/^https?:\/\/localhost(:\d+)?$/, /^https?:\/\/127\.0\.0\.1(:\d+)?$/];
-}
-app.use(cors({ origin: corsOrigin, credentials: true }));
+app.use(corsFromEnv());
 app.use(express.json());
 app.use(readCookies);
 

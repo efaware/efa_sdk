@@ -29,7 +29,6 @@ What the SDK provides:
 - `@efa-one/sdk/backend/apiRegistry.ts` – API metadata & capability registration (MCP tools)
 - `@efa-one/sdk/backend/serviceDiscovery.ts` – service registry lookups with TTL cache
 - `@efa-one/sdk/backend/serviceClient.ts` – app-to-app calls via efa-one gateway
-- `@efa-one/sdk/frontend/i18n.ts` – frontend i18n factory (react-i18next init)
 - `@efa-one/sdk/backend/i18n-backend.ts` – backend i18n helper (loadLocales, t)
 - `@efa-one/sdk/frontend/format` – platform-wide date/time display (`formatDate` → `01.09.2026`,
   `formatDateTime` → `01.09.2026, 11:05`, `formatTime`, `formatFileStamp`, `localeForLanguage`).
@@ -119,9 +118,34 @@ unverzichtbar ist, oder ein dringender Sicherheitsfix, der jünger als 7 Tage is
 einmalig `npm install <paket>@<version> --min-release-age=0`). Eine Ausnahme ist die
 Ausnahme: zuerst den Ersatz durch eigenen Code prüfen. Für Versionsalter und Herkunft gilt
 nur `paket@version`, damit die nächste Version wieder geprüft wird. Das Template selbst braucht keine.
-Muster für eigenen Code statt Paket: `backend/src/middleware/cookies.ts` (statt
-`cookie-parser`, rund 30 Zeilen), `backend/scripts/ts-register.cjs` (statt `ts-node` und
-`tsconfig-paths`) und `backend/test/helpers/testRequest.ts` (statt `supertest`).
+
+**Statt dieser Pakete.** Der Ersatz liegt schon in der Vorlage oder im SDK oder ist schnell
+geschrieben. Viele davon haben die efa-one-Apps nachträglich wieder ausgebaut, eine neue App
+nimmt sie gar nicht erst auf:
+
+| Statt | Nimm |
+|---|---|
+| `@radix-ui/*`, `sonner`, `react-select`, `react-day-picker` | Bausteine aus `@efa-one/sdk/frontend/ui` (`Dialog`, `DropdownMenu`, `Popover`, `Tooltip`, `Tabs`, `useToast`, `Select`, `Combobox`, `DateTimeField` …), reines Datum mit `<input type="date">` |
+| `@tanstack/react-table`, `ag-grid` | `DataTable` aus `@efa-one/sdk/frontend/ui` (Sortieren, Filtern, Export) |
+| `i18next`, `react-i18next` | `frontend/src/lib/i18n.tsx` (siehe „Mehrere Sprachen“) |
+| `date-fns`, `dayjs`, `moment` | Anzeige: `@efa-one/sdk/frontend/format`; Rechnen: `Date` und `Intl` in einer eigenen kleinen Funktion |
+| `axios`, `node-fetch`, `got` | `fetch` |
+| `react-hook-form`, `formik`, `zod`, `yup` | `useState`/`useRecords` mit `FormField` (`error`); im Backend eine eigene Prüffunktion je Route |
+| `zustand`, `redux`, `@tanstack/react-query` | React-State, Context und ein eigener Lade-Hook |
+| `clsx`, `tailwind-merge`, `class-variance-authority` | Template-String oder `[a, b && c].filter(Boolean).join(' ')` |
+| `lodash`, `uuid`, `nanoid`, `dotenv` | Sprachmittel, `crypto.randomUUID()`, `env_file` in der Compose |
+| `papaparse`, `csv-parse`, `xlsx` (nur Export) | Schreiben: `toCsv`, `toXlsx`, `downloadFile` aus `@efa-one/sdk/frontend/ui`; CSV lesen: eigener kleiner Parser mit Test (Anführungszeichen, Trennzeichen, Zeilenumbruch im Feld) |
+| `@fontsource/*`, Google Fonts | die Schrift der Vorlage (`font-family` in `src/index.css`), keine Webfonts |
+| `cors`, `cookie-parser` | `backend/src/middleware/cors.ts`, `cookies.ts` |
+| `multer`, `busboy` | `express.raw` + `Response.formData()` (siehe oben „Datei-Uploads“) |
+| `better-sqlite3` | `node:sqlite` über `backend/src/dbSqlite.ts` |
+| `winston`, `pino`, `morgan` | eine Zeile JSON über `console.log`, wie `log()` in `backend/src/index.ts` |
+| `node-cron` | `setInterval` mit eigener Fälligkeitsprüfung |
+| `supertest`, `msw`, `@testcontainers/postgresql` | `testRequest`, `mockHttp`, `pgContainer`/`pgDocker` in `backend/test/helpers/` |
+| `ts-node`, `tsx`, `nodemon`, `tsconfig-paths` | `backend/scripts/ts-register.cjs` mit `node --watch` (`npm run dev`) |
+
+Nicht selbst schreiben: Verschlüsselung und Signaturen (dafür `node:crypto`), das Bereinigen von
+fremdem HTML und Dateiformate wie PDF, Word und Excel. Dort ist ein gepflegtes Paket richtig.
 
 **Prüfen:** `node scripts/check-deps.mjs` (lokal gegen `origin/main`, auch Teil von
 `scripts/ci-local.sh`). In CI läuft dieselbe Prüfung im Security-Gate
@@ -250,22 +274,39 @@ zusätzlich die interne `TESTING.md`; hier nur, was für diese App-Vorlage gilt.
 
 | Ort | Inhalt |
 |---|---|
-| `backend/test/helpers/` | geteilte Bausteine: `sqliteDb` (echte Temp-SQLite aus `schema.sqlite.sql`), `testApp` (Express-App um einen Router), `testRequest` (HTTP-Aufrufe gegen eine Express-App, Schreibweise wie `supertest`) |
+| `backend/test/helpers/` | geteilte Bausteine: `sqliteDb` (echte Temp-SQLite aus `schema.sqlite.sql`), `pgContainer` (eigene Datenbank in einem echten Postgres, startet es über `pgDocker`), `testApp` (Express-App um einen Router), `testRequest` (HTTP-Aufrufe gegen eine Express-App, Schreibweise wie `supertest`), `mockHttp` (Antworten fremder Dienste, Schreibweise wie `msw`) |
 | `backend/test/factories/` | typsichere Factories für Domänenobjekte |
 | `backend/src/__tests__/unit/` | reine Logik, I/O gemockt |
 | `backend/src/__tests__/routes/` | HTTP-Aufrufe (`testRequest`) gegen den echten Router-Stack |
+| `backend/src/__tests__/integration/` | SQL gegen ein echtes Postgres (nur Standard-Stack, braucht Docker) |
 
 **`backend/test/**` liegt bewusst außerhalb `src/`** und ist in `tsconfig.json`
 ausgeschlossen — Testcode darf nie im `dist/` landen. Weil Vitest per esbuild
 transpiliert und dabei **nicht** typprüft, gibt es dafür `tsconfig.test.json` und
 `npm run typecheck:test`. Beides mitziehen, wenn du Testverzeichnisse verschiebst.
 
-Zwei Kommandos:
+Drei Kommandos:
 
 ```bash
-npm test              # schnell, alles gemockt
-npm run test:coverage # dieselbe Suite + Coverage-Schwellen
+npm test                 # schnell, alles gemockt
+npm run test:coverage    # dieselbe Suite + Coverage-Schwellen
+npm run test:integration # SQL gegen ein echtes Postgres (Standard-Stack, braucht Docker)
 ```
+
+Ruft die App andere Dienste auf, beantwortet `mockHttp` diese Aufrufe:
+
+```ts
+import { http, HttpResponse, setupServer } from '../../../test/helpers/mockHttp';
+
+const server = setupServer(http.get('*/v1/models', () => HttpResponse.json({ data: [] })));
+beforeAll(() => server.listen());        // jeder Aufruf ohne Handler ist ein Fehler
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+```
+
+Im **Single-Container-Stack** entfallen `vitest.integration.config.ts`, das Skript
+`test:integration`, `src/__tests__/integration/` und die Helfer `pgContainer`, `pgGlobalSetup`
+und `pgDocker`. Dort testet `sqliteDb` gegen eine echte SQLite.
 
 **Coverage-Ratchet:** In `vitest.config.ts` steht ein globaler Floor plus Per-Datei-Gates
 auf den dicht getesteten Modulen. Wenn deine Tests die Abdeckung heben, **zieh die Werte
@@ -279,6 +320,39 @@ die Treiberwahl in `db.ts`, die Cookie-Middleware (`middleware/cookies.ts`, auch
 Durchstich Exchange → `requireAuth`), den Token-Exchange gegen eine echte SQLite und die
 Health-/OpenAPI-/Dev-Routen. Reine SDK-Fassaden (`middleware/auth.ts`, `audit.ts`)
 bekommen nur einen Export-Flächen-Test — ihr Verhalten gehört ins SDK, nicht hierher.
+
+### Mehrere Sprachen: `frontend/src/lib/i18n.tsx`
+
+Eine rein deutsche App braucht keine Übersetzungsfunktion: Texte direkt in den Code schreiben
+und `frontend/src/lib/i18n.tsx` samt Test und dem Eintrag in `frontend/vitest.config.ts`
+löschen. Bei mehreren Sprachen liegt alles schon da, ohne `i18next`:
+
+```tsx
+// src/i18n.ts — Texte in src/locales/de.json und en.json
+import { isFromPlatformParent } from '@efa-one/sdk/frontend/ipc';
+import { createI18n } from './lib/i18n';
+import de from './locales/de.json';
+import en from './locales/en.json';
+
+export const i18n = createI18n('de', { de, en });
+
+// Der Kernel schickt die Sprache des Benutzers mit der Anmeldung.
+window.addEventListener('message', (event) => {
+  if (!isFromPlatformParent(event) || event.data?.type !== 'CONVERGE_AUTH') return;
+  if (typeof event.data.language === 'string') void i18n.changeLanguage(event.data.language);
+});
+
+// src/main.tsx
+<I18nProvider i18n={i18n}><App /></I18nProvider>
+
+// In Komponenten: Platzhalter {{name}}, Ein-/Mehrzahl über count (Schlüssel …_one / …_other)
+const { t } = useTranslation();
+t('auftrag.anzahl', { count });
+```
+
+Fehlt ein Text in der gewählten Sprache, erscheint der deutsche, fehlt auch der, der Schlüssel.
+Kommen Texte aus dem Backend (Fehlermeldungen), dort `loadLocales` und `t` aus
+`@efa-one/sdk/backend/i18n-backend` nehmen.
 
 ## Stack-Varianten: Standard (3 Container) vs. Single-Container
 
@@ -623,7 +697,7 @@ starte beim ersten unbeantworteten Punkt.
 | 6 | Versendet die App E-Mails nach außen? | (a) Nein  (b) Transaktional (Bestätigung, Reset)  (c) Regelmäßige Reports — Cron geplant | `sendMail({ to, subject, body_text })` aus `@efa-one/sdk/backend/mail`. Bei (c): Hinweis „Cron-Jobs sind geplant (`@efa-one/sdk` `jobs`, BACKLOG), vorerst nur manueller / externer Trigger" |
 | 7 | Soll der efa-one-KI-Assistent Aktionen in deiner App ausführen können (z.B. „Lege einen neuen Kunden an" per Sprachbefehl)? | (a) Nein, App ist nur über UI bedienbar  (b) Nur Lesen (Listen abfragen)  (c) Lesen + Schreiben | `registerApiMetadata(SERVICE_KEY, { capabilities: [...] })` mit `ApiCapability`-Einträgen pro Aktion; URL-Parameter `:id` müssen im `requestSchema` als Property vorkommen |
 | 8 | Greift deine App auf Daten anderer efa-apps zu (Kalender, Mail, Chat, ZBV, …)? | (a) Nein  (b) Mehrfach-Auswahl aus installierten Apps  (c) Eigene Liste | Service-Keys in `docs/intake.md §8`; `resolveService(...)` + `serviceClient.call(...)` in `backend/src/services/`-Stubs; **niemals** hardcoded Hosts |
-| 9 | In welchen Sprachen soll die App verfügbar sein? | (a) Nur Deutsch (Empfehlung für interne Apps)  (b) Deutsch + Englisch  (c) Mehr | `frontend/src/locales/{de,…}/common.json` + `initI18n(['de','en'])`; im Backend `loadLocales()` falls Texte zurückgegeben werden |
+| 9 | In welchen Sprachen soll die App verfügbar sein? | (a) Nur Deutsch (Empfehlung für interne Apps)  (b) Deutsch + Englisch  (c) Mehr | bei (a): Texte direkt im Code, `frontend/src/lib/i18n.tsx` samt Test löschen. Bei (b)/(c): `frontend/src/locales/{de,…}.json` + `frontend/src/lib/i18n.tsx` (siehe „Mehrere Sprachen“, kein `i18next`); im Backend `loadLocales()` falls Texte zurückgegeben werden |
 
 ### KI-Zugang über einen API-Key (nach den Pflichtfragen)
 
@@ -724,7 +798,7 @@ Eine App ist „fachlich vollständig" wenn:
 - bei Frage 6 ≠ (a): `sendMail`-Aufruf vorhanden
 - bei Frage 7 ≠ (a): `registerApiMetadata` mit ≥ 1 Capability + Schema in OpenAPI
 - bei Frage 8 ≠ (a): `serviceDiscovery`-Lookups vorhanden
-- Frage 9: `locales/{de,…}/common.json` angelegt
+- Frage 9: `locales/{de,…}.json` angelegt (nur bei mehr als einer Sprache)
 - bei KI-Zugang = (b): Einstellung `EFA_AI_KEY` auf der Einstellungsseite (verschlüsselt, `SecretInput`),
   Modellauswahl aus `GET /v1/models`, Fehlertexte für 401/402/403; kein Key in `.env.example`
 - bei bedingten 10 und 12 = ja: Aufrufe über den KI-Zugang (`/v1/ocr`, `/v1/audio/transcriptions`) + Stub-Routen
