@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DataTable, buildRenderItems, rowStyleFor, type ColumnDef, type DataTableSelectionProps } from '../src/frontend/ui/DataTable';
+import { DataTable, buildRenderItems, groupHeaderStyle, rowStyleFor, type ColumnDef, type DataTableSelectionProps } from '../src/frontend/ui/DataTable';
 
 /** Nicht wählbare Zeilen (`selection.isSelectable`) und Zeilenstil (`rowStyle`). */
 interface Row { id: string; name: string; fixed?: boolean }
@@ -68,5 +68,20 @@ describe('DataTable – rowStyle', () => {
     expect(html.match(/background:gold/g)).toHaveLength(1);
     const items = buildRenderItems(rows, ['name'], new Map([['name', columns[0]]]), new Set());
     expect(items.map((i) => i.rows?.length)).toEqual([1, 1, 1]);
+  });
+
+  it('Gruppenkopf: Stile ohne gesetzten Wert zählen nicht und nehmen ihm nicht die Fläche', () => {
+    const byKind: ColumnDef<Row>[] = [...columns, { id: 'kind', label: 'Art', accessor: () => 'Konto' }];
+    const grouped = (style: (r: Row) => Record<string, unknown> | undefined) =>
+      render({}, { columns: byKind, rowStyle: style, initialPrefs: { groupBy: ['kind'] } });
+    // „Support“ steht als letzte in der Gruppe, davor liefert jede Zeile ein leeres Stil-Objekt.
+    expect(grouped((r) => ({ background: r.fixed ? 'gold' : undefined }))).toContain('style="background:gold;padding-left:12px"');
+    expect(grouped(() => ({ background: undefined }))).toContain('style="background:var(--color-surface-raised);padding-left:12px"');
+  });
+
+  it('Gruppenkopf: nie background und backgroundColor zugleich', () => {
+    expect(groupHeaderStyle([{ backgroundColor: 'gold', opacity: 0.8 }])).toEqual({ background: 'gold', opacity: 0.8 });
+    expect(groupHeaderStyle([{ background: 'red', backgroundColor: 'gold' }])).toEqual({ background: 'red' });
+    expect(groupHeaderStyle([undefined, {}])).toEqual({ background: 'var(--color-surface-raised)' });
   });
 });

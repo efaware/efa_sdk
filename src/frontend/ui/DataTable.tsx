@@ -558,6 +558,19 @@ export function rowStyleFor(own: React.CSSProperties | undefined, isChecked: boo
   return { ...rest, background: 'rgba(99,102,241,0.07)' };
 }
 
+/**
+ * Stil eines Gruppenkopfs: der erste Zeilenstil der Gruppe, der wirklich etwas setzt
+ * (`{ background: undefined }` zählt nicht). Die Fläche steht immer in `background`, nie daneben
+ * in `backgroundColor`, sonst bleibt der Kopf durchsichtig, wenn der Zeilenstil wegfällt.
+ */
+export function groupHeaderStyle(styles: Array<React.CSSProperties | undefined>): React.CSSProperties {
+  const own = styles
+    .map((s) => Object.fromEntries(Object.entries(s ?? {}).filter(([, v]) => v != null && v !== '')) as React.CSSProperties)
+    .find((s) => Object.keys(s).length > 0);
+  const { background, backgroundColor, ...rest } = own ?? {};
+  return { background: background ?? backgroundColor ?? 'var(--color-surface-raised)', ...rest };
+}
+
 // ─── Komponente ───────────────────────────────────────────────────────────────
 
 export function DataTable<T, K extends string | number>({
@@ -1028,14 +1041,12 @@ export function DataTable<T, K extends string | number>({
             if (item.kind === 'group') {
               const level = item.level ?? 0;
               const groupColLabel = columnsById.get(groupBy[level])?.label ?? '';
-              const groupStyle = rowStyle ? item.rows?.map((r) => rowStyle(r)).find(Boolean) : undefined;
               return (
                 <div
                   key={`g:${item.key}`}
                   className="px-3 py-1.5 text-xs border-b border-[var(--color-border)] cursor-pointer select-none hover:bg-[var(--color-surface-raised)]"
                   style={{
-                    background: 'var(--color-surface-raised)',
-                    ...groupStyle,
+                    ...groupHeaderStyle(rowStyle ? (item.rows ?? []).map((r) => rowStyle(r)) : []),
                     paddingLeft: 12 + level * 18,
                   }}
                   onClick={() => toggleGroup(item.key!)}
