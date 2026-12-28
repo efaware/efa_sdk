@@ -4,11 +4,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
  * Seitliches Panel: nicht modal, ein Klick in die Seite schließt nicht, rechts
- * mit wählbarer Breite. Radix als Durchreiche (SSR rendert keine Portals).
+ * mit wählbarer Breite. Dialog-Teile als Durchreiche (SSR rendert keine Portals).
  */
 const rootProps: Array<Record<string, unknown>> = [];
 const contentProps: Array<Record<string, unknown>> = [];
-vi.mock('@radix-ui/react-dialog', () => {
+vi.mock('../src/frontend/ui/dialogPrimitive', () => {
   const pass = (tag: string) => (p: Record<string, unknown>) => createElement(tag, null, p.children as never);
   return {
     Root: (p: Record<string, unknown>) => { rootProps.push(p); return createElement('div', null, p.children as never); },

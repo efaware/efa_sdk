@@ -23,9 +23,9 @@ Every individual module is also reachable directly, e.g.
 `@efa-one/sdk/backend/auth` or `@efa-one/sdk/frontend/ipc`.
 
 The `frontend/ui` kit renders against the platform design tokens (`--color-*`,
-`--border-radius-*`) and expects Tailwind in the consuming app; `lucide-react` and
-the `@radix-ui/*` primitives it uses are optional peer dependencies. Tailwind does
-not scan `node_modules`, so the consuming app's `tailwind.config.js` must list the
+`--border-radius-*`) and expects Tailwind in the consuming app; `lucide-react` is an
+optional peer dependency. Dialogs, menus and tooltips are part of the kit and need no
+further package (up to 2.3 they needed `@radix-ui/*`). Tailwind does not scan `node_modules`, so the consuming app's `tailwind.config.js` must list the
 kit in `content` — otherwise classes used only inside SDK components (`fixed`,
 `z-50`, …) are purged and dialogs render invisibly:
 
@@ -175,7 +175,7 @@ that a PR would have rejected.
 |---|---|---|
 | `build-check.yml` | push (`main`, `development`), PR, called by `publish.yml` | `tsc` typecheck (sources **and** `test/` + `scripts/`), Vitest **with coverage thresholds**, ESLint, full `npm run build` (incl. the ESM specifier gate), plus `npm ci` **and** `npm run build` in both `template/` scaffolds |
 | `security.yml` | push, PR, weekly (Mon 06:00 UTC) | `npm audit --audit-level=high` and a copyleft license gate (GPL/AGPL/LGPL) across all three npm directories, Trivy filesystem scan (HIGH/CRITICAL, **including devDependencies** — without that switch Trivy skips them and the scan would be structurally empty here), Trivy misconfig/secret scan (report-only) |
-| `publish.yml` | `v*` tag | tag ↔ `package.json` version match, then npm publish via OIDC trusted publishing |
+| `publish.yml` | `v*` tag | builds and packs in one job, then a second job that installs nothing checks name, version (= tag) and content of that file and publishes it via OIDC trusted publishing |
 | `dependabot.yml` + `dependabot-automerge.yml` | weekly | grouped minor/patch dependency PRs for the SDK, both scaffolds, the scaffold's Docker base images and the GitHub Actions themselves. Auto-merge is present but dormant — see the header comment in the workflow for the three settings that arm it |
 
 Run the blocking gates locally before pushing:
@@ -406,7 +406,7 @@ the guard migration below. The frontend needs no change and may stay on 1.x.
   when the clipboard API is blocked in the iframe), `Collapsible`, `Breadcrumb`, `Pagination`,
   `Separator`, `Kbd`.
 - `Popover` and the `Combobox` list use the native Popover API (top layer): they are never
-  clipped by a dialog's scroll area and need no further Radix package.
+  clipped by a dialog's scroll area and need no further package.
 - `Dialog` and `SidePanel` keep open when Escape belongs to an open list or a filled search
   field, and when a toast is clicked.
 - `styles.css` has new classes (`.checkbox`, `.radio`, `.progress*`, `.toast*`); apps already
@@ -511,6 +511,22 @@ Needs a kernel with efaware/efa_kernel#106 and #107 first (gateway exchange toke
 - `isFromPlatformParent` also checks `event.origin === window.location.origin`. The kernel
   embeds SDK apps same-origin under `/apps/<key>/`; an app embedded from a foreign origin
   no longer accepts platform messages.
+
+**2.4.0 — no more `@radix-ui/*`.** `Dialog`, `SidePanel`, `DropdownMenu` and `Tooltip` are now
+our own code with the same exports, props, classes, `data-state`/`data-side` attributes and
+keyboard behaviour. The three `@radix-ui/*` peer dependencies are gone: after the update, remove
+`@radix-ui/react-dialog`, `-dropdown-menu` and `-tooltip` from the app's `package.json`, unless
+the app imports them itself. For apps that do, the replacements are:
+
+- own dialog shapes: `import { DialogPrimitive } from '@efa-one/sdk/frontend/ui'` (`Root`,
+  `Trigger`, `Portal`, `Overlay`, `Content`, `Title`, `Description`, `Close`),
+- unstyled menu entries inside `DropdownMenu.Content`: `DropdownMenu.PlainItem` (with `asChild`),
+- tooltip timing: `TooltipProvider` takes `delayDuration` and `skipDelayDuration`.
+
+Two differences: focus now also returns to the last element for dialogs without a `trigger`, and
+a tap next to an open menu closes only the menu instead of also hitting what is below it.
+The CSS variables `--radix-dropdown-menu-content-available-height` (and `-width`,
+`-trigger-width`, `-trigger-height`) keep their names. No kernel change and no rollout order.
 
 ## License
 

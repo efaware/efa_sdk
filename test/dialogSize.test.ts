@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
  * Neue Vorgabe 768 px (`3xl`), der RecordDialog reicht `size` durch.
  */
 
-// Radix rendert Portals beim Server-Rendering nicht. Den RecordDialog prüfen wir
+// Beim Server-Rendering gibt es keine Portals. Den RecordDialog prüfen wir
 // deshalb gegen einen Dialog-Stub, der nur die übergebenen Props festhält.
 const dialogProps: Array<Record<string, unknown>> = [];
 vi.mock('../src/frontend/ui/Dialog', async (importOriginal) => {

@@ -10,10 +10,9 @@ import React, { useId } from 'react';
  *   (Mehrfachauswahl, Bulk-Aktionen — macht die `DataTable` selbst) und (b) eine
  *   Bestätigung, die der Benutzer aktiv abgibt („Ich habe gelesen …", „Ich stimme zu").
  *
- * Bewusst ohne Radix: ein nativer `<button role="switch">` bringt Tastatur
- * (Leertaste/Enter), Fokus und `disabled` mit und erspart Apps eine weitere
- * Peer-Dependency. Farben kommen aus `styles.css` (`.switch*`), damit sie auch
- * greifen, wenn die App-Tailwind das SDK nicht scannt.
+ * Bewusst nativ: ein nativer `<button role="switch">` bringt Tastatur
+ * (Leertaste/Enter), Fokus und `disabled` mit. Farben kommen aus `styles.css`
+ * (`.switch*`), damit sie auch greifen, wenn die App-Tailwind das SDK nicht scannt.
  */
 
 export type SwitchTone = 'primary' | 'danger';

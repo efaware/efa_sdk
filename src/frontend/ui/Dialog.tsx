@@ -1,5 +1,5 @@
 import React from 'react';
-import * as RadixDialog from '@radix-ui/react-dialog';
+import * as DialogPrimitive from './dialogPrimitive.js';
 import { X } from 'lucide-react';
 import { guardDialogEscape, guardDialogOutside } from './overlay.js';
 
@@ -50,7 +50,7 @@ function isVisible(el: unknown): boolean {
 export const FOCUS_CONTENT = 'content' as const;
 
 /**
- * Ziel des Fokus beim Öffnen: ein Element, `FOCUS_CONTENT` oder `null` (Radix: das X).
+ * Ziel des Fokus beim Öffnen: ein Element, `FOCUS_CONTENT` oder `null` (Vorgabe: das X).
  * `first-field` nimmt das erste sichtbare Feld, sonst den Dialog selbst — nie einen
  * Knopf, denn der letzte ist oft „Löschen“. `primary`/`cancel`: letzter/erster
  * Knopf der Fußzeile.
@@ -124,12 +124,12 @@ export function Dialog({ open, onOpenChange, trigger, title, description, childr
     (target === FOCUS_CONTENT ? contentRef.current : (target as HTMLElement))?.focus();
   };
   return (
-    <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
-      {trigger && <RadixDialog.Trigger asChild>{trigger}</RadixDialog.Trigger>}
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      {trigger && <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>}
 
-      <RadixDialog.Portal>
+      <DialogPrimitive.Portal>
         {/* Overlay */}
-        <RadixDialog.Overlay className="fixed inset-0 bg-black/40 z-40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 bg-black/40 z-40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
 
         {/*
           Content — höhenbegrenzt und intern scrollend.
@@ -147,7 +147,7 @@ export function Dialog({ open, onOpenChange, trigger, title, description, childr
           und schrumpft erst am Deckel (`min-h-0` macht das Schrumpfen unter die
           Inhaltshöhe überhaupt möglich).
         */}
-        <RadixDialog.Content
+        <DialogPrimitive.Content
           {...dataAttributes}
           ref={contentRef}
           onOpenAutoFocus={onOpenAutoFocus}
@@ -158,18 +158,18 @@ export function Dialog({ open, onOpenChange, trigger, title, description, childr
           {/* Header */}
           <div className={`shrink-0 flex items-start justify-between p-5 border-b border-[var(--color-border)] ${phone.header}`}>
             <div>
-              <RadixDialog.Title className="text-base font-semibold text-[var(--color-text-primary)]">
+              <DialogPrimitive.Title className="text-base font-semibold text-[var(--color-text-primary)]">
                 {title}
-              </RadixDialog.Title>
+              </DialogPrimitive.Title>
               {description && (
-                <RadixDialog.Description className="text-sm text-[var(--color-text-muted)] mt-0.5">
+                <DialogPrimitive.Description className="text-sm text-[var(--color-text-muted)] mt-0.5">
                   {description}
-                </RadixDialog.Description>
+                </DialogPrimitive.Description>
               )}
             </div>
-            <RadixDialog.Close aria-label="Schließen" className="ml-4 p-1 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] transition-colors">
+            <DialogPrimitive.Close aria-label="Schließen" className="ml-4 p-1 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] transition-colors">
               <X className="w-4 h-4" />
-            </RadixDialog.Close>
+            </DialogPrimitive.Close>
           </div>
 
           {/* Banner (z. B. Fehler) — bleibt beim Scrollen stehen */}
@@ -184,11 +184,11 @@ export function Dialog({ open, onOpenChange, trigger, title, description, childr
               {footer}
             </div>
           )}
-        </RadixDialog.Content>
-      </RadixDialog.Portal>
-    </RadixDialog.Root>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
 
 // Re-export Close for use in footer buttons
-export const DialogClose = RadixDialog.Close;
+export const DialogClose = DialogPrimitive.Close;

@@ -40,6 +40,7 @@ const ORDER = [
   'ConfirmDeleteDialog',
   'DataTable',
   'Dialog',
+  'dialogPrimitive',
   'Button',
   'FormField',
   'Input',

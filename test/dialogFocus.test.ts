@@ -27,7 +27,7 @@ describe('pickInitialFocus', () => {
     expect(pickInitialFocus('primary', null, area([cancel, del]), shown)).toBe(del);
     expect(pickInitialFocus('cancel', null, area([{ hidden: true }, cancel, del]), shown)).toBe(cancel);
   });
-  it('ohne Knöpfe der Dialog selbst; close: Radix (das X)', () => {
+  it('ohne Knöpfe der Dialog selbst; close: Vorgabe (das X)', () => {
     expect(pickInitialFocus('primary', null, area([]), shown)).toBe(FOCUS_CONTENT);
     expect(pickInitialFocus('cancel', null, null, shown)).toBe(FOCUS_CONTENT);
     expect(pickInitialFocus('close', area([field]), area([cancel]), shown)).toBeNull();

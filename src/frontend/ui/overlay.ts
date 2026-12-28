@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, type RefObject } from 'react';
  * über allem, auch über Dialogen, und werden weder von `overflow` noch vom
  * `transform` eines zentrierten Dialogs abgeschnitten oder verschoben.
  *
- * Schwebende Listen bleiben im DOM an ihrem Platz (kein Portal). Ein Radix-Dialog
+ * Schwebende Listen bleiben im DOM an ihrem Platz (kein Portal). Ein Dialog
  * sieht Klicks darin deshalb als „innen“ und Fokus bleibt in seiner Fokusfalle.
  *
  * Zwei Absprachen mit den Dialogen des Kits (`Dialog`, `SidePanel`):
@@ -33,12 +33,12 @@ export function isInsideOverlay(target: EventTarget | null | undefined): boolean
   return asElement(target)?.closest(`[${OVERLAY_ATTR}]`) != null;
 }
 
-/** Handler für Radix `onEscapeKeyDown` der Dialoge des Kits. */
+/** Handler für `onEscapeKeyDown` der Dialoge des Kits. */
 export function guardDialogEscape(e: { preventDefault(): void }): void {
   if (typeof document !== 'undefined' && escapeOwnedByControl(document.activeElement)) e.preventDefault();
 }
 
-/** Handler für Radix `onInteractOutside` der Dialoge des Kits. */
+/** Handler für `onInteractOutside` der Dialoge des Kits. */
 export function guardDialogOutside(e: { target: EventTarget | null; preventDefault(): void }): void {
   if (isInsideOverlay(e.target)) e.preventDefault();
 }

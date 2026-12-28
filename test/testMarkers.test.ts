@@ -5,8 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 /**
  * Test-Markierungen für den Klicktest von efa studio (`data-efa-*`). Der Klicktest
  * findet daran Dialog, Modus, Speichern/Bearbeiten/Löschen und Listenzeilen; fehlt
- * eine, überspringt er den Listenablauf still. Dialog als Stub (Radix rendert im SSR
- * keine Portals).
+ * eine, überspringt er den Listenablauf still. Dialog als Stub (im SSR gibt
+ * es keine Portals).
  */
 const dialogProps: Array<Record<string, unknown>> = [];
 vi.mock('../src/frontend/ui/Dialog', async (importOriginal) => {

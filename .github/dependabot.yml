@@ -95,8 +95,6 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "lucide-react"
         update-types: ["version-update:semver-major"]
-      - dependency-name: "@radix-ui/*"
-        update-types: ["version-update:semver-major"]
       # ── Laufzeit-/Toolchain-Linien ──────────────────────────────────────────
       # @types/node auf der Untergrenze halten: engines sagt `node >=24`. Mit
       # neueren Typen würden Node-26-only-APIs unbemerkt durchrutschen und erst
