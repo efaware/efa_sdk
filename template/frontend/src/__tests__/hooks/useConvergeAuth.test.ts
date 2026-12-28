@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
-import { useConvergeAuth } from '../../hooks/useConvergeAuth';
+import { ownApiBase, useConvergeAuth } from '../../hooks/useConvergeAuth';
 import { DEV_THEME } from '../../types';
 import type { ConvergeTheme } from '../../types';
 
@@ -119,6 +119,27 @@ describe('useConvergeAuth (embedded mode)', () => {
     expect(fetchMock).toHaveBeenCalledWith('/apps/myapp/api/auth/permissions', expect.objectContaining({
       credentials: 'include',
     }));
+  });
+
+  it('sends the token to its own path, even if the message names another serviceKey', async () => {
+    mockExchangeAndPermissions();
+    window.history.replaceState(null, '', '/apps/myapp/');
+    try {
+      const { result } = renderHook(() => useConvergeAuth());
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            source: window.parent,
+            origin: window.location.origin,
+            data: { type: 'CONVERGE_AUTH', token: 'test-jwt', theme: mockTheme, serviceKey: 'other_app' },
+          }),
+        );
+      });
+      await waitFor(() => expect(result.current.isReady).toBe(true));
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/apps/myapp/api/auth/exchange', '/apps/myapp/api/auth/permissions']);
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   it('deduplicates multiple CONVERGE_AUTH messages (kernel sends 3x)', async () => {
@@ -320,5 +341,15 @@ describe('useConvergeAuth (dev mode)', () => {
 
     expect(result.current.user).toBeNull();
     expect(result.current.error).toContain('Not running in Converge or dev mode');
+  });
+});
+
+describe('ownApiBase', () => {
+  it('reads the gateway path of the app', () => {
+    for (const p of ['/apps/myapp/', '/apps/myapp', '/apps/myapp/index.html']) expect(ownApiBase(p), p).toBe('/apps/myapp');
+  });
+
+  it('returns null without a gateway path or with an invalid key', () => {
+    for (const p of ['/', '/foo/apps/x_y/', '/apps/', '/apps/X/', '/apps/../api/']) expect(ownApiBase(p), p).toBeNull();
   });
 });

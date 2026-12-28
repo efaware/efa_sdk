@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.27.0
+efa-app-template-version: 1.27.1
 
 ## What this is
 
@@ -1420,6 +1420,10 @@ Im **Single-Container-Stack** entfällt Hop 2: Das Gateway routet `/apps/{servic
 direkt auf den backend-Container (`:3001`), der SPA **und** `/api` selbst bedient. Es gibt
 keine `frontend/nginx.conf` zu pflegen. Der relative `getApiBase()`-Pfad (`/apps/{key}/api/...`)
 funktioniert in beiden Varianten unverändert.
+
+`getApiBase()` ist der Pfad, unter dem die App selbst läuft (`ownApiBase` in
+`hooks/useConvergeAuth.ts`). Dorthin geht beim Anmelden auch das Plattform-Token. Der
+`serviceKey` aus `CONVERGE_AUTH` zählt nur, wenn die URL keinen Gateway-Pfad hat.
 
 To avoid cross-app misrouting on shared `converge-net`, never use `proxy_pass http://backend:3001`.
 
