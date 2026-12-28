@@ -19,7 +19,7 @@ Audit/Reporting, IPC, i18n) kommt fertig aus dem npm-Paket [`@efa-one/sdk`](http
 - **Mehrsprachigkeit:** `frontend/src/lib/i18n.tsx` (ohne Paket) + `@efa-one/sdk/backend/i18n-backend` (Backend)
 - **IPC:** postMessage-Helper für den efa-one-Parent (`@efa-one/sdk/frontend/ipc`)
 - **Docker:** prod-taugliche Stacks für **beide Varianten** (siehe unten)
-- **Frontend:** Vite + React + Tailwind, `frontend/src/components/ui/` (vorgefertigte Components)
+- **Frontend:** Vite + React + Tailwind, Bausteine aus `@efa-one/sdk/frontend/ui`
 
 Das SDK wird **nie geforkt oder lokal gepatcht** — Änderungen daran gehen ins `efa-sdk`-Repo
 + npm-Release, die App zieht sie mit `npm update @efa-one/sdk`.

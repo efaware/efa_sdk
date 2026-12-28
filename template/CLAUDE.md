@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.29.1
+efa-app-template-version: 1.31.0
 
 ## What this is
 
@@ -127,7 +127,7 @@ nimmt sie gar nicht erst auf:
 |---|---|
 | `@radix-ui/*`, `sonner`, `react-select`, `react-day-picker` | Bausteine aus `@efa-one/sdk/frontend/ui` (`Dialog`, `DropdownMenu`, `Popover`, `Tooltip`, `Tabs`, `useToast`, `Select`, `Combobox`, `DateTimeField` …), reines Datum mit `<input type="date">` |
 | `@tanstack/react-table`, `ag-grid` | `DataTable` aus `@efa-one/sdk/frontend/ui` (Sortieren, Filtern, Export) |
-| `i18next`, `react-i18next` | `frontend/src/lib/i18n.tsx` (siehe „Mehrere Sprachen“) |
+| `i18next`, `react-i18next` | `frontend/src/lib/i18n.tsx` (siehe „Mehrere Sprachen“). SDK-Funktionen immer aus dem Einzelmodul importieren (`@efa-one/sdk/frontend/ui`, `…/platformAdmin`), nie aus `@efa-one/sdk/frontend`: Dieser Einstieg lädt `i18next` mit |
 | `date-fns`, `dayjs`, `moment` | Anzeige: `@efa-one/sdk/frontend/format`; Rechnen: `Date` und `Intl` in einer eigenen kleinen Funktion |
 | `axios`, `node-fetch`, `got` | `fetch` |
 | `react-hook-form`, `formik`, `zod`, `yup` | `useState`/`useRecords` mit `FormField` (`error`); im Backend eine eigene Prüffunktion je Route |
@@ -299,7 +299,7 @@ Ruft die App andere Dienste auf, beantwortet `mockHttp` diese Aufrufe:
 import { http, HttpResponse, setupServer } from '../../../test/helpers/mockHttp';
 
 const server = setupServer(http.get('*/v1/models', () => HttpResponse.json({ data: [] })));
-beforeAll(() => server.listen());        // jeder Aufruf ohne Handler ist ein Fehler
+beforeAll(() => server.listen());        // jeder Aufruf ohne Handler ist ein Fehler, außer an localhost
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 ```
@@ -697,7 +697,7 @@ starte beim ersten unbeantworteten Punkt.
 | 6 | Versendet die App E-Mails nach außen? | (a) Nein  (b) Transaktional (Bestätigung, Reset)  (c) Regelmäßige Reports — Cron geplant | `sendMail({ to, subject, body_text })` aus `@efa-one/sdk/backend/mail`. Bei (c): Hinweis „Cron-Jobs sind geplant (`@efa-one/sdk` `jobs`, BACKLOG), vorerst nur manueller / externer Trigger" |
 | 7 | Soll der efa-one-KI-Assistent Aktionen in deiner App ausführen können (z.B. „Lege einen neuen Kunden an" per Sprachbefehl)? | (a) Nein, App ist nur über UI bedienbar  (b) Nur Lesen (Listen abfragen)  (c) Lesen + Schreiben | `registerApiMetadata(SERVICE_KEY, { capabilities: [...] })` mit `ApiCapability`-Einträgen pro Aktion; URL-Parameter `:id` müssen im `requestSchema` als Property vorkommen |
 | 8 | Greift deine App auf Daten anderer efa-apps zu (Kalender, Mail, Chat, ZBV, …)? | (a) Nein  (b) Mehrfach-Auswahl aus installierten Apps  (c) Eigene Liste | Service-Keys in `docs/intake.md §8`; `resolveService(...)` + `serviceClient.call(...)` in `backend/src/services/`-Stubs; **niemals** hardcoded Hosts |
-| 9 | In welchen Sprachen soll die App verfügbar sein? | (a) Nur Deutsch (Empfehlung für interne Apps)  (b) Deutsch + Englisch  (c) Mehr | bei (a): Texte direkt im Code, `frontend/src/lib/i18n.tsx` samt Test löschen. Bei (b)/(c): `frontend/src/locales/{de,…}.json` + `frontend/src/lib/i18n.tsx` (siehe „Mehrere Sprachen“, kein `i18next`); im Backend `loadLocales()` falls Texte zurückgegeben werden |
+| 9 | In welchen Sprachen soll die App verfügbar sein? | (a) Nur Deutsch (Empfehlung für interne Apps)  (b) Deutsch + Englisch  (c) Mehr | bei (a): Texte direkt im Code, `frontend/src/lib/i18n.tsx` samt Test und Eintrag in `frontend/vitest.config.ts` löschen. Bei (b)/(c): `frontend/src/locales/{de,…}.json` + `frontend/src/lib/i18n.tsx` (siehe „Mehrere Sprachen“, kein `i18next`); im Backend `loadLocales()` falls Texte zurückgegeben werden |
 
 ### KI-Zugang über einen API-Key (nach den Pflichtfragen)
 

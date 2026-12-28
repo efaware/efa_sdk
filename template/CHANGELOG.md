@@ -6,7 +6,7 @@ All notable changes to this template will be documented here.
 
 ### Changed
 
-- **Neue Apps starten mit noch weniger Paketen.** `cors` ist raus, `backend/src/middleware/cors.ts` übernimmt mit demselben Verhalten. `CLAUDE.md` → „Abhängigkeiten“ nennt je Paket, das die efa-one-Apps ausgebaut haben, den Ersatz.
+- **Neue Apps starten mit noch weniger Paketen.** `cors` ist raus, `backend/src/middleware/cors.ts` lässt dieselben Origins zu und beantwortet nur noch echte Preflights erlaubter Origins selbst. `CLAUDE.md` → „Abhängigkeiten“ nennt je Paket, das die efa-one-Apps ausgebaut haben, den Ersatz.
 
 ### Added
 

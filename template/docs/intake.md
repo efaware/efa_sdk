@@ -124,7 +124,7 @@ Beim Bearbeiten der App liest Claude diese Datei, BEVOR er Code schreibt — bea
 - Status: ⏳ offen
 - Antwort:
 - Ableitung:
-  - nur Deutsch: Texte direkt im Code, `frontend/src/lib/i18n.tsx` samt Test löschen
+  - nur Deutsch: Texte direkt im Code, `frontend/src/lib/i18n.tsx` samt Test und Eintrag in `frontend/vitest.config.ts` löschen
   - mehrere Sprachen: `frontend/src/locales/{de,…}.json` + `frontend/src/lib/i18n.tsx` (`CLAUDE.md` → „Mehrere Sprachen“)
   - `loadLocales()` im Backend, falls Backend-Texte zurückgegeben werden
 

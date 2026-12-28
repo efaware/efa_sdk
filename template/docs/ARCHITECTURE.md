@@ -186,9 +186,9 @@ interface AppUser {
   // ...
 }
 
-// requires an @efa-one/sdk release after 1.22.0 (proposed 1.23.0); older SDKs:
-// compare against ['efa-all', 'converge-admin'] as App.tsx does.
-import { isPlatformAdmin } from '@efa-one/sdk/frontend';
+// Always import from the single module: '@efa-one/sdk/frontend' also loads the i18next helper
+// and breaks the build without those packages.
+import { isPlatformAdmin } from '@efa-one/sdk/frontend/platformAdmin';
 
 const { user } = useConvergeAuth();
 const isAdmin   = isPlatformAdmin(user?.permissions);   // efa-all (+ legacy converge-admin)
