@@ -538,6 +538,7 @@ change. Remove your own `maximum-scale=1` or `user-scalable=no` from `index.html
 A field that is meant to be larger needs its size as an inline `style`, a class such as `text-2xl` loses.
 Tooltips: `skipDelayDuration={0}` now also keeps the delay when the pointer moves straight from one
 open tooltip to an adjoining trigger.
+Dialogs opened from a menu or from another dialog keep keyboard focus in Safari, also with Shift+Tab.
 
 Also in 2.5.0, all optional and without a kernel change:
 

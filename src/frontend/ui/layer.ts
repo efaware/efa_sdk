@@ -171,12 +171,12 @@ function hideFromRadix(event: FocusEvent, modal: Layer): void {
   if (contains(modal.node, event.target) || contains(modal.node, event.relatedTarget)) event.stopPropagation();
 }
 
-/** Zurück in die Ebene: vom Haltepunkt am Seitenrand ans andere Ende, sonst an die letzte Stelle. */
+/** Zurück in die Ebene: vom Haltepunkt am Rand ans andere Ende, sonst an die letzte Stelle. */
 function pullBack(modal: Layer, target: EventTarget | null): void {
-  const edge = guards.indexOf(target as HTMLElement);
-  const list = edge !== -1 && modal.node ? tabbables(modal.node) : [];
+  const edge = target ? guards.get(target) : undefined;
+  const list = edge && modal.node ? tabbables(modal.node) : [];
   const last = modal.lastFocus?.isConnected ? modal.lastFocus : modal.node;
-  focusElement((edge === 0 ? list[list.length - 1] : list[0]) ?? last);
+  focusElement((edge === 'start' ? list[list.length - 1] : list[0]) ?? last);
 }
 
 let pulling = false;
@@ -392,28 +392,47 @@ function loopTab(event: React.KeyboardEvent, node: HTMLElement): void {
 }
 
 /**
- * Unsichtbare Haltepunkte am Anfang und Ende der Seite. Ohne sie verlässt Tab am Rand die
- * Seite (Adressleiste), statt über `focusin` wieder in der Ebene zu landen.
+ * Unsichtbare Haltepunkte an beiden Enden der Seite und vor jeder Ebene. Ohne sie verlässt Tab am
+ * Rand die Seite (Adressleiste), statt über `focusin` wieder in der Ebene zu landen. Safari
+ * überspringt Knöpfe, dort ist das letzte erreichbare Feld oft nicht das letzte Element.
  */
-let guards: HTMLElement[] = [];
+const guards = new Map<EventTarget, 'start' | 'end'>();
 let guardCount = 0;
+let pageStart: HTMLElement | null = null;
+let pageEnd: HTMLElement | null = null;
 
-function addFocusGuards(): () => void {
+function createGuard(edge: 'start' | 'end'): HTMLElement {
+  const el = document.createElement('span');
+  el.tabIndex = 0;
+  el.setAttribute('data-efa-focus-guard', '');
+  el.style.cssText = 'position:fixed;outline:none;opacity:0;pointer-events:none';
+  guards.set(el, edge);
+  return el;
+}
+
+function removeGuard(el: HTMLElement | null): void {
+  if (!el) return;
+  el.remove();
+  guards.delete(el);
+}
+
+function addFocusGuards(node: HTMLElement): () => void {
   if (guardCount++ === 0) {
-    guards = [0, 1].map(() => {
-      const el = document.createElement('span');
-      el.tabIndex = 0;
-      el.setAttribute('data-efa-focus-guard', '');
-      el.style.cssText = 'position:fixed;outline:none;opacity:0;pointer-events:none';
-      return el;
-    });
-    document.body.prepend(guards[0]);
-    document.body.append(guards[1]);
+    pageStart = createGuard('start');
+    pageEnd = createGuard('end');
+    document.body.prepend(pageStart);
   }
+  // Jedes Mal wieder ans Ende: ein später geöffneter Dialog hängt sonst hinter dem Haltepunkt.
+  if (pageEnd) document.body.append(pageEnd);
+  // Rückwärts läge vor der Ebene sonst die darunter, und der Fokus spränge immer aufs selbe Feld zurück.
+  const before = createGuard('start');
+  childElements(document.body).find((el) => el.contains(node))?.before(before);
   return () => {
+    removeGuard(before);
     if (--guardCount > 0) return;
-    guards.forEach((el) => el.remove());
-    guards = [];
+    removeGuard(pageStart);
+    removeGuard(pageEnd);
+    pageStart = pageEnd = null;
   };
 }
 
@@ -571,7 +590,7 @@ export function useModalPage(ref: React.RefObject<HTMLElement | null>, enabled: 
   useIsoLayoutEffect(() => {
     const node = ref.current;
     if (!enabled || !node) return;
-    const undo = [addFocusGuards(), hideOthers(node), lockScroll()];
+    const undo = [addFocusGuards(node), hideOthers(node), lockScroll()];
     // Entfernt React das fokussierte Element, liegt der Fokus am `body`: zurück in die Ebene holen.
     const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver((changes) => {
       if (document.activeElement === document.body && topModal()?.node === node && changes.some((c) => c.removedNodes.length > 0)) focusElement(node);
