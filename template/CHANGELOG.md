@@ -7,6 +7,7 @@ All notable changes to this template will be documented here.
 ### Changed
 
 - **Rundere Ecken.** `--border-radius-sm|md|lg` = 8/12/16 px statt 6/8/12 px, dieselben Werte wie in efa chat. Zugleich gilt eine neue Zuordnung: `sm` für Bedienelemente (Buttons, Felder, Badges), `md` für Karten, Tabellen und Hinweise, `lg` für Dialoge, Menüs und Panels. Bisher standen Buttons und Felder auf `md`. Regel: `CLAUDE.md` → „Runde Ecken“.
+- **`@efa-one/sdk` ^2.5.0** in Backend (bisher ^2.1.0) und Frontend (bisher ^2.4.0).
 
 ### Removed
 
