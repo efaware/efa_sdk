@@ -957,19 +957,19 @@ Bestands-Apps auf Tailwind v3 tragen den Pfad stattdessen in `content` der
 | `Popover` | Kleines Formular oder Details an einem Auslöser (Filter, Schnelleinstellung). Aktionslisten bleiben `DropdownMenu`. |
 | `Avatar` / `CopyButton` / `Separator` / `Kbd` | Personenbild mit Initialen, Kopieren mit Bestätigung, Trennlinie, Tastenkürzel. |
 | `Alert` | Fehler-/Status-**Banner** in Formularen/Dialogen — variants: `error`, `success`, `warning`, `info`; ab SDK 1.25 immer mit „×" oben rechts (ohne `onDismiss` blendet es sich selbst aus — nur für feste Hinweise; Meldungen aus App-State immer mit `onDismiss`, sonst bleibt derselbe Fehler nach dem Schließen verborgen; `dismissible={false}` schaltet das „×" ab — **nicht verwenden**: jede Meldung muss sich schließen lassen, auch feste Hinweise und Warnungen aus Läufen). Nie handgerollt (Kontrast-Falle, siehe Regel unten). |
-| `Dialog` | Confirmations, forms in modal. Always use for destructive actions. Breite über `size` (`sm`…`5xl`, Default `3xl` = 768 px, seit SDK 1.24) — nicht per `className` überschreiben. Kurze Bestätigungen („Wirklich löschen?“) mit `size="sm"`, sonst stehen zwei Zeilen Text in einem 768 px breiten Kasten. **Höhe** ist auf `90vh` gedeckelt: der Body scrollt, Header und Footer stehen fest — Formulare dürfen also beliebig lang werden, der Speichern-Button bleibt erreichbar. Ein Banner, das beim Scrollen sichtbar bleiben muss (Fehler/Validierung), gehört in den `banner`-Slot, **nicht** in `children`. |
+| `Dialog` | Confirmations, forms in modal. Always use for destructive actions. Breite über `size` (`sm`…`6xl`, Default `3xl` = 768 px, seit SDK 1.24) — nicht per `className` überschreiben. Kurze Bestätigungen („Wirklich löschen?“) mit `size="sm"`, sonst stehen zwei Zeilen Text in einem 768 px breiten Kasten. **Höhe** ist auf `90vh` gedeckelt: der Body scrollt, Header und Footer stehen fest — Formulare dürfen also beliebig lang werden, der Speichern-Button bleibt erreichbar. Ein Banner, das beim Scrollen sichtbar bleiben muss (Fehler/Validierung), gehört in den `banner`-Slot, **nicht** in `children`. Ab SDK 2.5: `headerExtra` (fester Bereich unter dem Titel), `height="fill"` (feste Höhe). |
 | `RecordDialog` | Lesen/Bearbeiten **kleiner Einträge ohne eigene Adresse** (Einstellungen, Kataloge, Unterpositionen). Geschäftsobjekte bekommen eine Detailseite mit sprechender URL (siehe „Sprechende URLs und Detailseiten"). Breite wie beim `Dialog` über `size` (Default 768 px). |
 | `useRecords` | Fertiger Ablauf für CRUD-Listen (laden, anlegen, bearbeiten, löschen) zu `RecordDialog` + `ConfirmDeleteDialog`. Statt eigener `save()`-Funktionen. |
 | `ConfirmDeleteDialog` | Bestätigung vor dem Löschen (`size="sm"`, Fehlerbanner). |
 | `ConfirmDialog` | Jede andere Rückfrage (Deaktivieren, Trennen, Widerrufen). Ersetzt `window.confirm`; `variant="danger"` (Vorgabe) setzt den Fokus auf „Abbrechen“. |
-| `Tabs` + `TabPanel` | Reiter einer **Detailseite** (Objekt mit Unterlisten). Nicht im Dialog. |
+| `Tabs` + `TabPanel` | Reiter einer **Detailseite** (Objekt mit Unterlisten). `hasError` markiert einen Reiter mit ungültigem Feld (SDK ≥ 2.5). Nicht im Dialog; muss es doch sein, dann als `headerExtra` mit `height="fill"`. |
 | `SidePanel` | Detail eines Listeneintrags rechts neben der Liste (nicht modal, Liste bleibt bedienbar), etwa ein Dokumenttext. |
 | `DateTimeField` | Datum + Uhrzeit als `TT.MM.JJJJ HH:MM`. Nie `<input type="datetime-local">` (zeigt je nach Browser `mm/dd/yyyy`). |
 | `DropdownMenu` | Context menus, "more" menus (MoreHorizontal icon). |
 | `Tooltip` | Hints on icon-only buttons. |
 | `EmptyState` | Every list/table that can have zero items. |
 | `Skeleton` | Initial data loading — not for button submit states (use `Button loading` instead). |
-| `DataTable` | **Pflicht** für jede Liste/Tabelle (siehe „Listen-Verhalten" weiter unten). |
+| `DataTable` | **Pflicht** für jede Liste/Tabelle (siehe „Listen-Verhalten" weiter unten). Ab SDK 2.5: `selection.isSelectable` (Zeile ohne Checkbox), `rowStyle` (Zeile tönen). |
 
 **Icons:** import from `frontend/src/lib/icons.ts` for the curated set, or directly from `lucide-react`.
 Sizes: `w-4 h-4` inline, `w-5 h-5` standalone. Never use other icon libraries.
@@ -998,7 +998,16 @@ Sizes: `w-4 h-4` inline, `w-5 h-5` standalone. Never use other icon libraries.
   Submit-Button sichtbar ist. Dismissbar („×") + beim erneuten Validieren
   `setError('')`. `noValidate` am `<form>`, damit alle Fehler durch dasselbe
   Banner laufen (nicht die native Browser-Bubble).
-- **Runde Ecken (seit 11.12.2026).** Das efa-one-Design nutzt runde Ecken: `--border-radius-sm` 6 px (Badges, Tags), `-md` 8 px (Buttons, Felder, Menüs), `-lg` 12 px (Karten, Panels, Dialoge). Der Radius kommt ausschließlich aus diesen CSS-Variablen, die in `tailwind.config.js` als `rounded-sm|md|lg` (plus `rounded` = md) verdrahtet sind. Nutze diese Utilities: Buttons/Inputs/Dropdowns → `rounded-md`, Cards/Panels/Modals → `rounded-lg`, Badges/Tags → `rounded-sm`. `rounded-none` nur für bewusst eckige Sonderfälle, `rounded-full` für echte Kreise (Spinner/Avatare/Status-Dots). **Niemals** `rounded-xl|2xl|3xl` oder fixe `rounded-[Npx]`-Arbitraries — sie umgehen die CSS-Variable (die einzige Stellschraube) und brechen das Design.
+- **Runde Ecken (Werte seit 28.12.2026: 8/12/16 px, wie efa chat).** Drei Stufen nach Bedeutung:
+  `rounded-sm` 8 px für Bedienelemente (Buttons, Felder, Badges, Tags), `rounded-md` 12 px für Flächen im
+  Inhalt (Karten, Tabellen, Hinweise), `rounded-lg` 16 px für alles, was darüber liegt (Dialoge, Menüs,
+  Panels). Der Radius kommt ausschließlich aus `--border-radius-sm|md|lg`, die in `tailwind.config.js`
+  verdrahtet sind (`rounded` ohne Zusatz = md). `rounded-full` nur für echte Kreise (Spinner, Avatare,
+  Status-Punkte), `rounded-none` nur für bewusst eckige Sonderfälle. **Niemals** `rounded-xl|2xl|3xl` oder
+  feste `rounded-[Npx]`: sie umgehen die CSS-Variable, die einzige Stellschraube. Liegt eine getönte Fläche
+  (Tabellenkopf, Fußzeile, Bild) am Rand einer runden Karte, bekommt die Karte `overflow-hidden`, sonst ragt
+  die Fläche über die Ecke. Ganz kleine Kästchen (Checkbox-Größe) auf 4 px deckeln:
+  `min(var(--border-radius-sm), 4px)`.
 
 ## Sprache & Umlaute (Pflicht für deutschsprachige Apps)
 

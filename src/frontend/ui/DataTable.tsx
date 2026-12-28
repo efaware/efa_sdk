@@ -65,12 +65,14 @@ import { downloadFile, toCsv, toXlsx, trimChar, XLSX_MIME, type ExportCell, type
 const GROUP_KEY_SEP = '\x1f';
 const EMPTY_GROUP_LABEL = '– ohne –';
 
+/** Menüs der Tabelle scrollen, wenn sie höher sind als der Platz im Fenster (viele Spalten); sonst wäre „Zurücksetzen“ ganz unten nicht erreichbar. */
+const MENU_FIT_CLASS = 'max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto';
+
 // Radien der kleinen Bedienelemente (Kopf-Knöpfe, Filter-Felder, Icon-Knöpfe,
-// Zieh-Griff). Sie nehmen bewusst den kleinsten Token: Apps mit weichen Ecken
-// (efa studio: sm/md/lg = 8/12/16 px) machen sonst aus Feldern Pillen. Die
-// 16×16-Box im Mehrfach-Filter ist auf 4 px gedeckelt, sonst wird sie zum Kreis
-// und sieht aus wie ein Radio-Button. Kernel und ältere Apps (alle Token 3 px)
-// bleiben unverändert.
+// Zieh-Griff). Sie nehmen bewusst den kleinsten Token: mit der Plattform-Rundung
+// (sm/md/lg = 8/12/16 px) würden Felder sonst zu Pillen. Die 16×16-Box im
+// Mehrfach-Filter ist auf 4 px gedeckelt, sonst wird sie zum Kreis und sieht aus
+// wie ein Radio-Button.
 const SMALL_CONTROL_RADIUS = 'var(--border-radius-sm)';
 const CHECKBOX_RADIUS = 'min(var(--border-radius-sm), 4px)';
 
@@ -140,11 +142,13 @@ interface ViewPrefs {
   version?: number;
 }
 
-export interface DataTableSelectionProps<K> {
+export interface DataTableSelectionProps<K, T = unknown> {
   selected: Set<K>;
   onChange: (next: Set<K>) => void;
   /** Inhalt für die Bulk-Bar (rechts), wird nur gerendert wenn ≥ 1 selected. */
   bulkActions?: React.ReactNode;
+  /** `false` = Zeile ohne Checkbox, auch nicht über „Alle“. Default: jede Zeile wählbar (ab 2.5.0). */
+  isSelectable?: (row: T) => boolean;
 }
 
 interface DataTableProps<T, K extends string | number> {
@@ -153,11 +157,17 @@ interface DataTableProps<T, K extends string | number> {
   columns: ColumnDef<T>[];
   rowKey: (row: T) => K;
   onRowClick?: (row: T) => void;
-  selection?: DataTableSelectionProps<K>;
+  selection?: DataTableSelectionProps<K, T>;
   /** Optional überschrieben — Default berechnet sich aus columns. */
   initialPrefs?: Partial<ViewPrefs>;
   /** Footer-Status, z.B. „128 Einträge". */
   footer?: React.ReactNode;
+  /**
+   * Zusätzlicher Stil je Zeile, z. B. ein getönter Hintergrund für besondere Einträge
+   * (ab 2.5.0). Gilt auch für den Kopf einer Gruppe, die so eine Zeile enthält, sonst
+   * wäre sie zugeklappt unsichtbar. Eine angehakte Zeile behält ihre Auswahlfarbe.
+   */
+  rowStyle?: (row: T) => React.CSSProperties | undefined;
   /**
    * Wenn true, starten neu auftauchende Gruppen ausgeklappt statt zugeklappt
    * (z. B. Vorlagen nach Kategorie gruppiert). Manuelles Zuklappen bleibt
@@ -427,6 +437,8 @@ interface RenderItem<T> {
   label?: string;
   count?: number;
   expanded?: boolean;
+  /** Alle Zeilen der Gruppe, auch der Untergruppen (für `rowStyle`). */
+  rows?: T[];
   // Zeile:
   row?: T;
 }
@@ -497,6 +509,7 @@ export function buildRenderItems<T>(
         label,
         count: childRows.length,
         expanded,
+        rows: childRows,
       });
       if (expanded) recurse(childRows, depth + 1, key);
     }
@@ -535,10 +548,33 @@ export function collectAllGroupKeys<T>(
   return keys;
 }
 
+/**
+ * Stil einer Zeile: angehakt gewinnt die Auswahlfarbe. `backgroundColor` fällt dann weg statt
+ * neben `background` zu stehen, sonst löscht React es beim Abwählen und setzt es nicht neu.
+ */
+export function rowStyleFor(own: React.CSSProperties | undefined, isChecked: boolean): React.CSSProperties | undefined {
+  if (!isChecked) return own;
+  const { backgroundColor: _own, ...rest } = own ?? {};
+  return { ...rest, background: 'rgba(99,102,241,0.07)' };
+}
+
+/**
+ * Stil eines Gruppenkopfs: der erste Zeilenstil der Gruppe, der wirklich etwas setzt
+ * (`{ background: undefined }` zählt nicht). Die Fläche steht immer in `background`, nie daneben
+ * in `backgroundColor`, sonst bleibt der Kopf durchsichtig, wenn der Zeilenstil wegfällt.
+ */
+export function groupHeaderStyle(styles: Array<React.CSSProperties | undefined>): React.CSSProperties {
+  const own = styles
+    .map((s) => Object.fromEntries(Object.entries(s ?? {}).filter(([, v]) => v != null && v !== '')) as React.CSSProperties)
+    .find((s) => Object.keys(s).length > 0);
+  const { background, backgroundColor, ...rest } = own ?? {};
+  return { background: background ?? backgroundColor ?? 'var(--color-surface-raised)', ...rest };
+}
+
 // ─── Komponente ───────────────────────────────────────────────────────────────
 
 export function DataTable<T, K extends string | number>({
-  listId, rows, columns, rowKey, onRowClick, selection, initialPrefs, footer, groupsDefaultExpanded, persistence,
+  listId, rows, columns, rowKey, onRowClick, selection, initialPrefs, footer, rowStyle, groupsDefaultExpanded, persistence,
   exportable = true, exportFileName, searchable = false, searchPlaceholder = 'Suchen …',
 }: DataTableProps<T, K>): React.ReactElement {
   const defaultPrefs = useMemo(() => defaultPrefsFor(columns, initialPrefs), [columns, initialPrefs]);
@@ -661,13 +697,16 @@ export function DataTable<T, K extends string | number>({
   }, [searchedRows, columns, prefs.filters, prefs.sort]);
 
   // ── Selection ────────────────────────────────────────────────────────────
-  const allSelected = !!selection && sortedFilteredRows.length > 0
-    && sortedFilteredRows.every((r) => selection.selected.has(rowKey(r)));
+  // Nicht wählbare Zeilen zählen weder für „Alle“ noch kommen sie darüber in die Auswahl.
+  const canSelect = (r: T): boolean => selection?.isSelectable?.(r) ?? true;
+  const selectableRows = selection?.isSelectable ? sortedFilteredRows.filter(canSelect) : sortedFilteredRows;
+  const allSelected = !!selection && selectableRows.length > 0
+    && selectableRows.every((r) => selection.selected.has(rowKey(r)));
   const toggleAll = (): void => {
     if (!selection) return;
     const next = new Set(selection.selected);
-    if (allSelected) sortedFilteredRows.forEach((r) => next.delete(rowKey(r)));
-    else sortedFilteredRows.forEach((r) => next.add(rowKey(r)));
+    if (allSelected) selectableRows.forEach((r) => next.delete(rowKey(r)));
+    else selectableRows.forEach((r) => next.add(rowKey(r)));
     selection.onChange(next);
   };
   const toggleOne = (key: K): void => {
@@ -940,7 +979,7 @@ export function DataTable<T, K extends string | number>({
                       {isFiltered && <Filter className="w-3 h-3 signal-text-primary" />}
                     </button>
                   </DropdownMenu.Trigger>
-                  <DropdownMenu.Content className="min-w-[220px] p-1">
+                  <DropdownMenu.Content collisionPadding={8} className={`min-w-[220px] p-1 ${MENU_FIT_CLASS}`}>
                     {col.sortable !== false && (
                       <>
                         <DropdownMenu.Item onSelect={() => setSort(col.id, 'asc')}>
@@ -1007,7 +1046,7 @@ export function DataTable<T, K extends string | number>({
                   key={`g:${item.key}`}
                   className="px-3 py-1.5 text-xs border-b border-[var(--color-border)] cursor-pointer select-none hover:bg-[var(--color-surface-raised)]"
                   style={{
-                    background: 'var(--color-surface-raised)',
+                    ...groupHeaderStyle(rowStyle ? (item.rows ?? []).map((r) => rowStyle(r)) : []),
                     paddingLeft: 12 + level * 18,
                   }}
                   onClick={() => toggleGroup(item.key!)}
@@ -1027,6 +1066,7 @@ export function DataTable<T, K extends string | number>({
             const row = item.row!;
             const key = rowKey(row);
             const isChecked = selection?.selected.has(key) ?? false;
+            const ownStyle = rowStyleFor(rowStyle?.(row), isChecked);
             // Indentation der Daten-Rows passend zur letzten Gruppen-Ebene.
             const rowIndent = groupBy.length > 0 ? 12 + groupBy.length * 18 : undefined;
 
@@ -1039,10 +1079,10 @@ export function DataTable<T, K extends string | number>({
                   key={`r:${String(key)}:${idx}`}
                   data-efa-row={String(key)}
                   className={`flex flex-col gap-1.5 px-3 py-3 border-b border-[var(--color-border)] ${onRowClick ? 'cursor-pointer hover:bg-[var(--color-surface-raised)]' : ''}`}
-                  style={{ background: isChecked ? 'rgba(99,102,241,0.07)' : undefined, paddingLeft: rowIndent }}
+                  style={{ ...ownStyle, paddingLeft: rowIndent }}
                   onClick={() => onRowClick?.(row)}
                 >
-                  {selection && (
+                  {selection && canSelect(row) && (
                     <label
                       className="flex items-center gap-2 self-start py-1 pr-2 cursor-pointer"
                       onClick={(e) => e.stopPropagation()}
@@ -1077,13 +1117,13 @@ export function DataTable<T, K extends string | number>({
                 data-efa-row={String(key)}
                 className={`grid items-center min-w-min px-3 py-2 text-sm border-b border-[var(--color-border)] ${onRowClick ? 'cursor-pointer hover:bg-[var(--color-surface-raised)]' : ''}`}
                 style={{
+                  ...ownStyle,
                   gridTemplateColumns: 'var(--dt-cols)',
-                  background: isChecked ? 'rgba(99,102,241,0.07)' : undefined,
                   paddingLeft: rowIndent,
                 }}
                 onClick={() => onRowClick?.(row)}
               >
-                {selection && (
+                {selection && (!canSelect(row) ? <div /> : (
                   <label className={SELECTION_CELL_CLASS} onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
@@ -1093,7 +1133,7 @@ export function DataTable<T, K extends string | number>({
                       aria-label="Zeile auswählen"
                     />
                   </label>
-                )}
+                ))}
                 {visibleColumns.map((col) => (
                   <div key={col.id} className="min-w-0 truncate">
                     {col.cell ? col.cell(row) : formatCellValue(col, row)}
@@ -1106,7 +1146,7 @@ export function DataTable<T, K extends string | number>({
         )}
 
         {footer && (
-          <div className="px-3 py-2 text-xs text-[var(--color-text-muted)] border-t border-[var(--color-border)]">
+          <div className="-mt-px px-3 py-2 text-xs text-[var(--color-text-muted)] border-t border-[var(--color-border)]">
             {footer}
           </div>
         )}
@@ -1443,6 +1483,7 @@ function FilterEditor<T>({
                 onChange(next.size === 0 ? undefined : { selected: Array.from(next) });
               }}
               className="flex items-center gap-2 w-full px-1 py-1 text-left text-xs hover:bg-[var(--color-surface-raised)]"
+              style={{ borderRadius: SMALL_CONTROL_RADIUS }}
             >
               <span
                 className="inline-flex items-center justify-center w-4 h-4 border"
@@ -1527,7 +1568,7 @@ function ColumnInventoryButton<T>({
           <Settings className="w-4 h-4" />
         </button>
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content className="min-w-[260px] p-2">
+      <DropdownMenu.Content collisionPadding={8} className={`min-w-[260px] p-2 ${MENU_FIT_CLASS}`}>
         {/* Gruppieren-Sektion: aktive Ebenen mit Reihenfolge + Hinzufügen-Dropdown. */}
         <div className="text-xs font-semibold mb-2 text-[var(--color-text-muted)] uppercase">Gruppieren nach</div>
         {groupBy.length === 0 ? (

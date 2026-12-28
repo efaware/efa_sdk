@@ -18,11 +18,13 @@ export function Separator({ orientation = 'horizontal', decorative = true, class
   );
 }
 
+// Auf 4 px gedeckelt: mit 8 px würde aus der knapp 20 px hohen Taste eine Pille.
 /** Taste oder Tastenkürzel in Hilfetexten, z. B. <Kbd>Strg</Kbd> + <Kbd>K</Kbd>. */
 export function Kbd({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <kbd
-      className={`inline-flex items-center rounded-sm border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--color-text-secondary)] ${className}`}
+      className={`inline-flex items-center border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--color-text-secondary)] ${className}`}
+      style={{ borderRadius: 'min(var(--border-radius-sm), 4px)' }}
     >
       {children}
     </kbd>

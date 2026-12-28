@@ -40,6 +40,12 @@ describe('Tabs', () => {
     expect(html).toMatch(/disabled=""[^>]*data-efa-tab="settings"/);
   });
 
+  it('hasError zeigt einen beschrifteten Punkt nur an diesem Reiter', () => {
+    const html = renderToStaticMarkup(createElement(Tabs, { items: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B', hasError: true }], value: 'a', onChange: () => {}, ariaLabel: 'X' } as never));
+    expect(html.match(/enthält einen Fehler/g)).toHaveLength(1);
+    expect(html).toMatch(/B<span[^>]*aria-label="enthält einen Fehler"/);
+  });
+
   it('Icon wird vor dem Text gerendert', () => {
     const Icon = (p: Record<string, unknown>) => createElement('svg', { 'data-icon': 'x', ...p });
     const html = renderToStaticMarkup(createElement(Tabs, { items: [{ key: 'a', label: 'A', icon: Icon }], value: 'a', onChange: () => {}, ariaLabel: 'X' } as never));

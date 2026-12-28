@@ -42,4 +42,13 @@ describe('DataTable – Radien', () => {
     expect(src).not.toMatch(/rounded-(lg|xl|2xl|3xl|full)/);
     expect(src).toContain("'min(var(--border-radius-sm), 4px)'");
   });
+
+  // Menüs stehen erst nach dem Öffnen im DOM, daher auch hier die Quelle.
+  it('begrenzt beide Menüs auf den Platz im Fenster und lässt sie scrollen', () => {
+    const src = readFileSync(resolve(__dirname, '../src/frontend/ui/DataTable.tsx'), 'utf8');
+    const menus = src.match(/<DropdownMenu\.Content [^>]*>/g) ?? [];
+    expect(menus).toHaveLength(2);
+    for (const menu of menus) expect(menu).toContain('${MENU_FIT_CLASS}');
+    expect(src).toMatch(/MENU_FIT_CLASS = 'max-h-\[var\(--radix-dropdown-menu-content-available-height\)\] overflow-y-auto'/);
+  });
 });
