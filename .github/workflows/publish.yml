@@ -23,11 +23,13 @@ jobs:
   # Bauen und Veröffentlichen sind getrennt: Hier läuft fremder Code (Build-Werkzeuge aus
   # node_modules), dafür ohne Recht zum Veröffentlichen. Der publish-Job darf veröffentlichen,
   # installiert aber nichts.
+  #
+  # Beide Jobs fest auf GitHub-Runnern, ohne RUNNER_LABEL: Auf dem self-hosted Runner teilen sich
+  # die Jobs Platte und Werkzeuge. Ein gekapertes Paket könnte dort im build-Job das npm
+  # austauschen, das der publish-Job aufruft. Das Repo ist öffentlich, die Minuten sind frei.
   build:
     needs: checks
-    # Org-Minuten/Billing-Bug: bei gesetzter Repo-Var RUNNER_LABEL=self-hosted läuft
-    # der Job auf dem self-hosted Runner (dw-vps-converge), sonst GitHub-hosted.
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,7 +59,7 @@ jobs:
 
   publish:
     needs: build
-    runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     permissions:
       id-token: write   # OIDC für npm Trusted Publishing (kein langlebiger Token)
     steps:
@@ -67,10 +69,6 @@ jobs:
           node-version: '26'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
-
-      # Eigener, vorher geleerter Ordner: auf dem self-hosted Runner könnte noch ein altes Paket liegen.
-      - name: Zielordner leeren
-        run: rm -rf "$RUNNER_TEMP/paket"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -110,10 +108,8 @@ jobs:
       # Der ist an Repo und Dateinamen gebunden: diese Datei muss publish.yml heißen.
       # Veröffentlicht wird genau die geprüfte Datei; publishConfig.access=public steht darin.
       #
-      # KEIN --provenance: npm akzeptiert Provenance-Attestierungen ausschließlich von
-      # GitHub-HOSTED Runnern (E422 "Unsupported ... self-hosted"). Wir laufen wegen des
-      # Org-Billing-Bugs aber self-hosted. Sobald wieder github-hosted publiziert wird,
-      # kann --provenance zurück. Die OIDC-Auth ist davon unberührt und läuft self-hosted.
+      # KEIN --provenance: npm verlangt dafür ein `repository` in package.json, das auf dieses
+      # Repo zeigt, sonst lehnt es mit E422 ab. Die OIDC-Anmeldung ist davon unberührt.
       - name: Publish (Trusted Publishing / OIDC)
         run: npm publish "$PAKET" --ignore-scripts --provenance=false
         env:
