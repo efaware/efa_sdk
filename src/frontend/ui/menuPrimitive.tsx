@@ -55,6 +55,29 @@ export function nextByKey(key: string, current: number, count: number): number {
   return -1;
 }
 
+/**
+ * Merkt sich, ob die letzte Eingabe von der Tastatur kam. Auf den Zeiger hört es nur nach einer
+ * Taste: jede Tabellenzeile kann ein Menü haben, und `pointermove` kommt ständig.
+ */
+export function trackKeyboard(byKeyboard: { current: boolean }, target: EventTarget): () => void {
+  const onPointer = () => {
+    byKeyboard.current = false;
+    target.removeEventListener('pointerdown', onPointer, true);
+    target.removeEventListener('pointermove', onPointer, true);
+  };
+  const onKey = () => {
+    byKeyboard.current = true;
+    target.addEventListener('pointerdown', onPointer, true);
+    target.addEventListener('pointermove', onPointer, true);
+  };
+  target.addEventListener('keydown', onKey, true);
+  return () => {
+    target.removeEventListener('keydown', onKey, true);
+    target.removeEventListener('pointerdown', onPointer, true);
+    target.removeEventListener('pointermove', onPointer, true);
+  };
+}
+
 export interface RootProps {
   open?: boolean;
   defaultOpen?: boolean;
@@ -72,22 +95,7 @@ export function Root({ open: controlled, defaultOpen = false, onOpenChange, moda
   const byKeyboard = React.useRef(false);
   const search = React.useRef({ text: '', until: 0 });
 
-  React.useEffect(() => {
-    const onKey = () => {
-      byKeyboard.current = true;
-    };
-    const onPointer = () => {
-      byKeyboard.current = false;
-    };
-    document.addEventListener('keydown', onKey, true);
-    document.addEventListener('pointerdown', onPointer, true);
-    document.addEventListener('pointermove', onPointer, true);
-    return () => {
-      document.removeEventListener('keydown', onKey, true);
-      document.removeEventListener('pointerdown', onPointer, true);
-      document.removeEventListener('pointermove', onPointer, true);
-    };
-  }, []);
+  React.useEffect(() => trackKeyboard(byKeyboard, document), []);
 
   const value = React.useMemo(
     () => ({ open, setOpen, modal, id, triggerRef, contentRef, byKeyboard, search }),

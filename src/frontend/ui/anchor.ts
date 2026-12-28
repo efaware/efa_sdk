@@ -76,6 +76,25 @@ export function computePlacement(
 }
 
 /**
+ * Meldet, wenn sich die Lage von `el` im Fenster ändert. Sieht je Bild nach, statt auf `scroll`
+ * zu hören: Der Auslöser wandert auch, wenn darüber etwas nachlädt, und davon meldet der
+ * Browser nichts. Rückgabe: aufhören.
+ */
+export function watchPosition(el: Pick<Element, 'getBoundingClientRect'>, onMove: () => void): () => void {
+  let last = el.getBoundingClientRect();
+  const look = () => {
+    const now = el.getBoundingClientRect();
+    if (now.left !== last.left || now.top !== last.top) {
+      last = now;
+      onMove();
+    }
+    frame = requestAnimationFrame(look);
+  };
+  let frame = requestAnimationFrame(look);
+  return () => cancelAnimationFrame(frame);
+}
+
+/**
  * Hält `wrapperRef` (fest positioniert, darin das sichtbare Element) am Auslöser.
  *
  * Eigener Rahmen statt Position am Element selbst: die Animationen des Elements
@@ -111,18 +130,14 @@ export function useAnchored(
       latest.current.onPlaced?.(p, a, wrapper);
     };
     place();
-    const onScroll = (e: Event) => {
-      // Scrollen im Menü selbst verschiebt nichts.
-      if (!(e.target instanceof Node && content.contains(e.target))) place();
-    };
+    const unwatch = watchPosition(anchor, place);
     window.addEventListener('resize', place);
-    window.addEventListener('scroll', onScroll, true);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
     observer?.observe(content);
     observer?.observe(anchor);
     return () => {
       window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', onScroll, true);
+      unwatch();
       observer?.disconnect();
     };
   }, [side, align, sideOffset, latest, anchorRef, wrapperRef, contentRef]);

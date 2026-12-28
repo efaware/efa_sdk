@@ -83,12 +83,17 @@ export function mergeProps(slot: Props, child: Props): Props {
   return merged;
 }
 
-/** `asChild`: legt Props, Handler und Ref auf das einzige Kind, statt ein eigenes Element zu rendern. */
+/**
+ * `asChild`: legt Props, Handler und Ref auf das einzige Kind, statt ein eigenes Element zu rendern.
+ * Ohne Kind (`{sichtbar && <Knopf/>}`) gibt es nichts zu zeigen, das ist kein Fehler.
+ */
 export const Slot = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement> & { children?: React.ReactNode }>(
   function Slot({ children, ...props }, ref) {
-    const child = React.Children.only(children) as React.ReactElement<Props>;
-    const childRef = elementRef(child);
-    const composed = useComposedRefs(ref, childRef as React.Ref<HTMLElement>);
+    const empty = children === undefined || children === null || typeof children === 'boolean' || children === '';
+    const child = empty ? null : (React.Children.only(children) as React.ReactElement<Props>);
+    const childRef = child ? elementRef(child) : undefined;
+    const composed = useComposedRefs(ref, childRef as AnyRef<HTMLElement>);
+    if (!child) return null;
     return React.cloneElement(child, { ...mergeProps(props as Props, child.props), ref: ref ? composed : childRef } as Props);
   },
 );
@@ -121,6 +126,11 @@ export function useControlled(
   return [current, set];
 }
 
+/** Gehört das Ende der Animation `ended` zur laufenden (`animationName` kann eine Liste sein)? */
+export function endsAnimation(running: string, ended: string): boolean {
+  return running.split(',').some((name) => name.trim() === ended);
+}
+
 /**
  * Hält ein Element beim Schließen so lange im DOM, wie seine Schließ-Animation läuft
  * (`data-[state=closed]:animate-out`). Ohne eigene Animation verschwindet es sofort.
@@ -151,7 +161,8 @@ export function usePresence(present: boolean): { mounted: boolean; ref: (node: H
       return;
     }
     const done = (e: AnimationEvent) => {
-      if (e.target === el) setLeaving(false);
+      // Beim schnellen Schließen meldet sich auch noch die abgebrochene Öffnen-Animation.
+      if (e.target === el && endsAnimation(animationName, e.animationName)) setLeaving(false);
     };
     el.addEventListener('animationend', done);
     el.addEventListener('animationcancel', done);

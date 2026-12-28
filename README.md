@@ -527,6 +527,8 @@ Two differences: focus now also returns to the last element for dialogs without 
 a tap next to an open menu closes only the menu instead of also hitting what is below it.
 The CSS variables `--radix-dropdown-menu-content-available-height` (and `-width`,
 `-trigger-width`, `-trigger-height`) keep their names. No kernel change and no rollout order.
+An app may keep its own `@radix-ui/*` overlays (select, alert dialog): one that opens above an SDK
+dialog owns click, focus and Escape until it closes.
 
 ## License
 

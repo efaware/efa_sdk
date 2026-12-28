@@ -158,9 +158,11 @@ export function Tooltip({ content, children, side = 'top', delayDuration }: Tool
           pressing.current = true;
           const release = () => {
             pressing.current = false;
+            document.removeEventListener('pointerup', release);
+            document.removeEventListener('pointercancel', release);
           };
-          document.addEventListener('pointerup', release, { once: true });
-          document.addEventListener('pointercancel', release, { once: true });
+          document.addEventListener('pointerup', release);
+          document.addEventListener('pointercancel', release);
         }}
         onFocus={() => {
           if (!pressing.current && !isRestoringFocus()) show('instant-open');

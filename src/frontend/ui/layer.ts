@@ -51,8 +51,8 @@ interface Layer {
   /** Von React gemeldet (Capture): das laufende Ereignis kommt aus dem eigenen Baum. */
   pointerInTree: boolean;
   focusInTree: boolean;
-  /** Fokus in einem fremden Portal des eigenen Baums (z. B. Radix-Select einer App). */
-  focusInForeignPortal: boolean;
+  /** Element in einem Portal der App aus dem eigenen Baum; hat es den Fokus, gehört Escape der App. */
+  foreignFocus: EventTarget | null;
   lastFocus: HTMLElement | null;
   returnTo: HTMLElement | null;
 }
@@ -95,9 +95,28 @@ function contains(node: HTMLElement | null, target: EventTarget | null): boolean
   return node !== null && target instanceof Node && node.contains(target);
 }
 
+/**
+ * Übergang: Liegt über unserer obersten Ebene ein offenes Overlay aus einem `@radix-ui`-Paket
+ * der App (Rückfrage, Select)? Solange gehören ihm Klick, Fokus und Escape. Später geöffnete
+ * Portale stehen weiter hinten im `body`.
+ */
+function isBelowRadix(): boolean {
+  const top = stack[stack.length - 1]?.node;
+  if (!top || !document.querySelector('[data-radix-focus-guard]')) return false;
+  return childElements(document.body).some(
+    (el) =>
+      (top.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+      !el.hasAttribute(OVERLAY_ATTR) &&
+      !stack.some((l) => contains(el, l.node) || contains(el, l.surface?.current ?? null)) &&
+      (el.matches('[data-state=open]') || el.querySelector('[data-state=open]') !== null),
+  );
+}
+
 function onKeyDown(event: KeyboardEvent): void {
   const top = stack[stack.length - 1];
-  if (event.key !== 'Escape' || !top || top.focusInForeignPortal) return;
+  if (event.key !== 'Escape' || !top || isBelowRadix()) return;
+  // Das Portal kann inzwischen weg sein: dann liegt der Fokus woanders und Escape gehört wieder uns.
+  if (top.foreignFocus && top.foreignFocus === document.activeElement) return;
   top.escape(event);
 }
 
@@ -110,7 +129,7 @@ function forgetTree(): void {
 }
 
 function onPointerDown(event: PointerEvent): void {
-  const from = Math.max(topModalIndex(), 0);
+  const from = isBelowRadix() ? stack.length : Math.max(topModalIndex(), 0);
   // Kopie: ein Handler darf Ebenen schließen, während wir durchlaufen.
   for (const layer of stack.slice()) {
     const inside = layer.pointerInTree || contains(layer.node, event.target);
@@ -163,13 +182,14 @@ function pullBack(modal: Layer, target: EventTarget | null): void {
 let pulling = false;
 
 function onFocusIn(event: FocusEvent): void {
+  if (isBelowRadix()) return;
   const target = event.target;
   const modal = topModal();
   const inOwnLayer = stack.some((l) => contains(l.node, target));
   let escaped = false;
   for (const layer of stack.slice()) {
     const inside = layer.focusInTree || contains(layer.node, target);
-    layer.focusInForeignPortal = inside && !inOwnLayer;
+    layer.foreignFocus = inside && !inOwnLayer ? target : null;
     if (!inside) layer.focusOutside(event);
     if (layer !== modal) continue;
     escaped = !inside;
@@ -187,7 +207,7 @@ function onFocusIn(event: FocusEvent): void {
 
 function onFocusOut(event: FocusEvent): void {
   const modal = topModal();
-  if (modal) hideFromRadix(event, modal);
+  if (modal && !isBelowRadix()) hideFromRadix(event, modal);
 }
 
 /** Rad und Wischen auf der gesperrten Seite (iOS scrollt sie trotz `overflow: hidden`). */
@@ -348,7 +368,7 @@ function isSkippedRadio(el: HTMLElement, node: HTMLElement): boolean {
 /** Alles, was in `node` per Tab erreichbar ist, in Reihenfolge. */
 export function tabbables(node: HTMLElement): HTMLElement[] {
   return Array.from(node.querySelectorAll<HTMLElement>('*')).filter(
-    (el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && !isSkippedRadio(el, node) && isVisible(el),
+    (el) => el.tabIndex >= 0 && !el.matches(':disabled') && !isSkippedRadio(el, node) && isVisible(el),
   );
 }
 
@@ -397,8 +417,9 @@ function addFocusGuards(): () => void {
   };
 }
 
-/** Fokus zurückgeben, sobald die Ebene aus dem DOM ist. */
+/** Fokus zurückgeben, sobald die Ebene aus dem DOM ist. Blendet Suspense sie nur aus, bleibt sie dort. */
 function restoreFocus(layer: Layer, node: HTMLElement, trigger: HTMLElement | null, onCloseAutoFocus?: (event: Event) => void): void {
+  if (node.isConnected) return;
   if (fire(node, 'efa.closeAutoFocus', onCloseAutoFocus)) return;
   const target = trigger?.isConnected ? trigger : layer.returnTo;
   const above = topModal();
@@ -469,7 +490,7 @@ export function useLayer(ref: React.RefObject<HTMLElement | null>, options: Laye
     pressed: null,
     pointerInTree: false,
     focusInTree: false,
-    focusInForeignPortal: false,
+    foreignFocus: null,
     lastFocus: null,
     returnTo: null,
   }));

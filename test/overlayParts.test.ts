@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
-import { computePlacement } from '../src/frontend/ui/anchor';
-import { nextByKey, nextByText } from '../src/frontend/ui/menuPrimitive';
-import { Slot, composeHandlers, mergeProps } from '../src/frontend/ui/slot';
+import { computePlacement, watchPosition } from '../src/frontend/ui/anchor';
+import { nextByKey, nextByText, trackKeyboard } from '../src/frontend/ui/menuPrimitive';
+import { tabbables } from '../src/frontend/ui/layer';
+import { Slot, composeHandlers, endsAnimation, mergeProps } from '../src/frontend/ui/slot';
 import { Tooltip, TooltipProvider, isOnTheWay } from '../src/frontend/ui/Tooltip';
 import { Dialog } from '../src/frontend/ui/Dialog';
 import * as DialogPrimitive from '../src/frontend/ui/dialogPrimitive';
@@ -55,6 +56,57 @@ describe('computePlacement', () => {
   });
 });
 
+describe('watchPosition', () => {
+  it('meldet jede neue Lage einmal und hört auf Wunsch auf', () => {
+    const frames = new Map<number, () => void>();
+    let id = 0;
+    vi.stubGlobal('requestAnimationFrame', (fn: () => void) => (frames.set((id += 1), fn), id));
+    vi.stubGlobal('cancelAnimationFrame', (n: number) => frames.delete(n));
+    const paint = () => {
+      const due = [...frames.values()];
+      frames.clear();
+      due.forEach((fn) => fn());
+    };
+    try {
+      let top = 10;
+      const onMove = vi.fn();
+      const stop = watchPosition({ getBoundingClientRect: () => ({ left: 0, top }) as DOMRect }, onMove);
+      paint();
+      expect(onMove).toHaveBeenCalledTimes(0);
+      top = 90;
+      paint();
+      paint();
+      expect(onMove).toHaveBeenCalledTimes(1);
+      stop();
+      expect(frames.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('trackKeyboard', () => {
+  it('Taste setzt, Zeiger löscht; ohne Taste davor hört niemand auf den Zeiger', () => {
+    // Eigene Attrappe: Node beachtet `removeEventListener(…, true)` nicht (nur `{ capture: true }`).
+    const heard = new Map<string, () => void>();
+    const page = {
+      addEventListener: (type: string, fn: () => void) => heard.set(type, fn),
+      removeEventListener: (type: string, fn: () => void) => heard.get(type) === fn && heard.delete(type),
+    } as unknown as EventTarget;
+    const byKeyboard = { current: false };
+    const stop = trackKeyboard(byKeyboard, page);
+    expect([...heard.keys()]).toEqual(['keydown']);
+    heard.get('keydown')?.();
+    expect(byKeyboard.current).toBe(true);
+    heard.get('pointermove')?.();
+    expect(byKeyboard.current).toBe(false);
+    expect([...heard.keys()]).toEqual(['keydown']);
+    heard.get('keydown')?.();
+    stop();
+    expect(heard.size).toBe(0);
+  });
+});
+
 describe('Menü-Tasten', () => {
   it('Pfeile bleiben an den Enden stehen, Pos1/Ende und Bild auf/ab springen', () => {
     expect(nextByKey('ArrowDown', -1, 3)).toBe(0);
@@ -91,7 +143,43 @@ describe('isOnTheWay: Zeiger zwischen Auslöser und Tooltip', () => {
   });
 });
 
+describe('Schließ-Animation', () => {
+  it('nur das Ende der laufenden Animation zählt, nicht das der abgebrochenen beim Öffnen', () => {
+    expect(endsAnimation('exit', 'exit')).toBe(true);
+    expect(endsAnimation('exit', 'enter')).toBe(false);
+    expect(endsAnimation('fade, exit', 'exit')).toBe(true);
+  });
+});
+
+describe('tabbables', () => {
+  it('ohne gesperrte (auch über ihr fieldset), ausgeblendete und nicht per Tab erreichbare Elemente', () => {
+    const el = (name: string, o: { tabIndex?: number; disabled?: boolean; visible?: boolean } = {}) => ({
+      name,
+      tabIndex: o.tabIndex ?? 0,
+      // Ein Knopf im gesperrten fieldset hat selbst `disabled: false`; nur `:disabled` weiß es.
+      disabled: false,
+      matches: (selector: string) => selector === ':disabled' && (o.disabled ?? false),
+      checkVisibility: () => o.visible ?? true,
+    });
+    const all = [el('a'), el('div', { tabIndex: -1 }), el('fieldset-knopf', { disabled: true }), el('versteckt', { visible: false }), el('z')];
+    vi.stubGlobal('HTMLInputElement', class {});
+    try {
+      const found = tabbables({ querySelectorAll: () => all } as unknown as HTMLElement) as unknown as typeof all;
+      expect(found.map((e) => e.name)).toEqual(['a', 'z']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('asChild und Handler', () => {
+  it('ohne Kind bleibt es leer, Text oder mehrere Kinder sind ein Fehler', () => {
+    const tip = (child: unknown) => renderToStaticMarkup(h(Tooltip, { content: 'x', children: child as never }));
+    for (const empty of [null, undefined, false, '']) expect(tip(empty)).toBe('');
+    expect(() => tip('Text')).toThrow(/single React element/);
+    expect(() => tip([h('i', { key: 1 }), h('i', { key: 2 })])).toThrow(/single React element/);
+  });
+
   it('mergeProps: Kind gewinnt, beide Handler laufen (Kind zuerst), Klassen und Stile vereint', () => {
     const order: string[] = [];
     const merged = mergeProps(
