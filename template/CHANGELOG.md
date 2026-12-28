@@ -2,6 +2,16 @@
 
 All notable changes to this template will be documented here.
 
+## [1.29.0] - 2026-12-28
+
+### Changed
+
+- **`@radix-ui/*` entfällt.** Dialog, Menü und Tooltip bringt das SDK ab 2.4.0 selbst mit. Aussehen und Verhalten bleiben.
+
+### Upgrade für bestehende Apps
+
+`@efa-one/sdk` auf ≥ 2.4.0 heben und die drei `@radix-ui/*`-Pakete aus `frontend/package.json` entfernen. Importiert die App selbst aus `@radix-ui`: Ersatz steht in der README des SDK unter „2.4.0“. Lockfile unter `linux/amd64` neu erzeugen.
+
 ## [1.28.0] - 2026-12-28
 
 ### Changed
