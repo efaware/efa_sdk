@@ -381,13 +381,26 @@ merken. So holt die App nach einem Neustart Versäumtes nach und läuft nie dopp
 // schema.sql / schema.sqlite.sql: CREATE TABLE IF NOT EXISTS job_runs (name VARCHAR PRIMARY KEY, last_day VARCHAR NOT NULL);
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date()); // 2027-06-30
 
+const running = new Set<string>(); // ein Lauf kann länger dauern als die Stunde bis zur nächsten Prüfung
+
 export async function runDaily(name: string, job: () => Promise<void>): Promise<void> {
+  if (running.has(name)) return;
+  running.add(name);
+  try {
+    await runIfDue(name, job);
+  } finally {
+    running.delete(name);
+  }
+}
+
+async function runIfDue(name: string, job: () => Promise<void>): Promise<void> {
+  const day = today(); // vor dem Lauf, sonst fällt nach einem Lauf über Mitternacht der nächste Tag aus
   const { rows } = await pool.query<{ last_day: string }>('SELECT last_day FROM job_runs WHERE name = $1', [name]);
-  if (rows[0]?.last_day === today()) return;
+  if (rows[0]?.last_day === day) return;
   await job(); // wirft sie, bleibt der Tag offen und die nächste Stunde versucht es erneut
   await pool.query(
     'INSERT INTO job_runs (name, last_day) VALUES ($1, $2) ON CONFLICT (name) DO UPDATE SET last_day = excluded.last_day',
-    [name, today()],
+    [name, day],
   );
 }
 

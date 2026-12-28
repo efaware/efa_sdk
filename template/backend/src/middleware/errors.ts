@@ -5,7 +5,7 @@ import type { NextFunction, Request, Response } from 'express';
  * Ohne sie antwortet Express mit einer HTML-Seite, und die Oberfläche zeigt nur „API error 413“.
  *
  * Fachliche Fehler beantwortet weiter die Route selbst (`res.status(409).json({ error: '…' })`).
- * Einzelheiten eines unerwarteten Fehlers stehen nur im Log, nie in der Antwort.
+ * Einzelheiten stehen nur im Log, nie in der Antwort.
  */
 const TEXT: Record<number, string> = {
   400: 'Die Anfrage ist ungültig.',
@@ -22,8 +22,8 @@ export function jsonErrors(err: unknown, req: Request, res: Response, next: Next
   // Antwort läuft schon (Stream, Download): Express bricht die Verbindung ab.
   if (res.headersSent) return next(err);
   const status = statusOf(err);
-  if (status >= 500) {
-    console.error(JSON.stringify({ level: 'error', msg: 'Unhandled request error', method: req.method, path: req.path, err: String(err) }));
-  }
+  const level = status >= 500 ? 'error' : 'warn';
+  const stack = err instanceof Error ? err.stack : undefined;
+  console[level](JSON.stringify({ level, msg: 'Request failed', status, method: req.method, path: req.path, err: String(err), stack }));
   res.status(status).json({ error: TEXT[status] ?? (status < 500 ? 'Die Anfrage ist nicht möglich.' : 'Interner Fehler.') });
 }

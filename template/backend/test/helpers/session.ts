@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import jwt from 'jsonwebtoken';
 import { makeSessionPayload, nextUuid } from '../factories';
 
@@ -23,9 +24,14 @@ const permissionsOf = new Map<string, string[]>();
 const revoked = new Set<string>();
 
 const realFetch = globalThis.fetch;
+/** Gesetzt, solange `mockHttp` eine Anfrage von hier bearbeitet. Lässt es sie durch, kommt sie zurück und muss ins Netz. */
+const forwarded = new AsyncLocalStorage<true>();
 const kernelFetch: typeof fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
-  if (url.origin !== GATEWAY) return (globalThis.fetch === kernelFetch ? realFetch : globalThis.fetch)(input, init);
+  if (url.origin !== GATEWAY) {
+    if (globalThis.fetch === kernelFetch || forwarded.getStore()) return realFetch(input, init);
+    return forwarded.run(true, () => globalThis.fetch(input, init));
+  }
   const session = /\/api\/internal\/sessions\/([^/]+)\/status$/.exec(url.pathname);
   if (session) return Response.json({ active: !revoked.has(decodeURIComponent(session[1])) });
   const user = /\/api\/internal\/users\/([^/]+)\/permissions$/.exec(url.pathname);
