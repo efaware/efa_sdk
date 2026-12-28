@@ -6,6 +6,16 @@ import { isFromPlatformParent } from '@efa-one/sdk/frontend/ipc';
 /** Service-Key-Kontrakt (siehe CLAUDE.md „Naming-Konventionen"). */
 const SERVICE_KEY_RE = /^[a-z][a-z0-9_]{1,63}$/;
 
+/**
+ * Pfad, unter dem die App gerade läuft (`/apps/<serviceKey>` hinter dem Kernel-Gateway), sonst null.
+ * Er bestimmt, wohin das Plattform-Token geht. Der serviceKey aus der Nachricht reicht dafür nicht:
+ * ein falscher Wert schickte das Token sonst an das Backend einer anderen App.
+ */
+export function ownApiBase(pathname: string): string | null {
+  const m = pathname.match(/^(\/apps\/[a-z][a-z0-9_]{1,63})(?:\/|$)/);
+  return m ? m[1] : null;
+}
+
 interface ConvergeAuthState {
   user: AppUser | null;
   theme: ConvergeTheme | null;
@@ -84,8 +94,9 @@ export async function fetchUserPermissions(apiBase: string = ''): Promise<string
  *
  * Embedded in Converge:
  *   Listens for CONVERGE_AUTH postMessage → exchanges JWT → sets cookie.
- *   The message includes `serviceKey` so the exchange request goes to the
- *   correct gateway path (/apps/{serviceKey}/api/auth/exchange).
+ *   The exchange goes to the gateway path the app itself runs under
+ *   (/apps/{serviceKey}/api/auth/exchange). `serviceKey` from the message only
+ *   counts when there is no gateway path in the URL.
  *
  * Local dev (not embedded, ENVIRONMENT=development in backend):
  *   Probes /dev/token at runtime → 200 means dev mode, 404 means production.
@@ -134,8 +145,8 @@ export function useConvergeAuth(): ConvergeAuthState {
         // serviceKey geht in einen fetch-Pfad → Format erzwingen (Defense-in-Depth).
         if (serviceKey !== undefined && !SERVICE_KEY_RE.test(serviceKey)) return;
         exchanged = true;
-        // Build API base path from serviceKey sent by Converge
-        const apiBase = serviceKey ? `/apps/${serviceKey}` : '';
+        // Der eigene Pfad gewinnt; der serviceKey aus der Nachricht zählt nur ohne Gateway davor.
+        const apiBase = ownApiBase(window.location.pathname) ?? (serviceKey ? `/apps/${serviceKey}` : '');
         setApiBase(apiBase);
         handleToken(token, theme ?? null, apiBase);
       };

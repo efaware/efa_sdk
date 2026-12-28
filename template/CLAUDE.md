@@ -1442,6 +1442,10 @@ direkt auf den backend-Container (`:3001`), der SPA **und** `/api` selbst bedien
 keine `frontend/nginx.conf` zu pflegen. Der relative `getApiBase()`-Pfad (`/apps/{key}/api/...`)
 funktioniert in beiden Varianten unverändert.
 
+`getApiBase()` ist der Pfad, unter dem die App selbst läuft (`ownApiBase` in
+`hooks/useConvergeAuth.ts`). Dorthin geht beim Anmelden auch das Plattform-Token. Der
+`serviceKey` aus `CONVERGE_AUTH` zählt nur, wenn die URL keinen Gateway-Pfad hat.
+
 To avoid cross-app misrouting on shared `converge-net`, never use `proxy_pass http://backend:3001`.
 
 - In `frontend/nginx.conf`, set a unique backend upstream host (template default: `template-backend`).

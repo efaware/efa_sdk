@@ -15,6 +15,16 @@ All notable changes to this template will be documented here.
 
 `backend/scripts/ts-register.cjs` und `backend/test/helpers/testRequest.ts` übernehmen, in den Tests `import request from 'supertest'` auf den Helfer umstellen, `dev`-Skript aus `backend/package.json` übernehmen und die vier Pakete entfernen, soweit unbenutzt. `.npmrc` und die `COPY`-Zeilen der Dockerfiles nachziehen. Vorher prüfen, ob ein natives Modul sein Installations-Skript braucht (z. B. `better-sqlite3`): dann im Dockerfile `npm rebuild <paket> --ignore-scripts=false`. Lockfile unter `linux/amd64` neu erzeugen. Keine Kernel-Änderung.
 
+## [1.27.1] - 2026-12-28
+
+### Security
+
+- **Das Plattform-Token geht beim Anmelden nur an den eigenen Pfad der App.** `useConvergeAuth` leitet die API-Basis aus der URL ab (`/apps/<serviceKey>/`, neue Funktion `ownApiBase`) statt aus dem `serviceKey` der Nachricht `CONVERGE_AUTH`. Ein falscher Wert schickte das Token sonst an das Backend einer anderen App. Ohne Gateway-Pfad in der URL gilt der `serviceKey` wie bisher.
+
+### Upgrade für bestehende Apps
+
+`frontend/src/hooks/useConvergeAuth.ts` übernehmen: `ownApiBase` ergänzen und ``const apiBase = ownApiBase(window.location.pathname) ?? (serviceKey ? `/apps/${serviceKey}` : '');``. Kein SDK-Bump, keine Kernel-Änderung.
+
 ## [1.27.0] - 2026-12-22
 
 ### Changed
