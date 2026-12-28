@@ -24,9 +24,9 @@
   --color-text-muted:     #64748b;
 
   --header-height:     60px;
-  --border-radius-sm:  6px;
-  --border-radius-md:  8px;
-  --border-radius-lg:  12px;
+  --border-radius-sm:  8px;
+  --border-radius-md:  12px;
+  --border-radius-lg:  16px;
 }
 
 /* Dark mode — activated by data-theme="dark" on <html> */

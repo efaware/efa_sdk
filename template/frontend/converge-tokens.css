@@ -6,9 +6,9 @@
  * (CONVERGE_AUTH → theme.colors, all 13 color properties + theme.mode). The
  * values below are the shipped light/dark defaults.
  *
- * Design rule (since 11.12.2026): rounded corners — --border-radius-sm 6px
- * (badges, tags), -md 8px (buttons, inputs, menus), -lg 12px (cards, panels,
- * dialogs). Use only rounded-sm|md|lg (plus rounded-none / rounded-full);
+ * Design rule (since 11.12.2026): rounded corners, values since 28.12.2026:
+ * --border-radius-sm 8px (buttons, inputs, badges), -md 12px (cards, tables,
+ * alerts), -lg 16px (dialogs, menus, panels). Use only rounded-sm|md|lg (plus rounded-none / rounded-full);
  * never rounded-xl|2xl|3xl or rounded-[Npx].
  */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -37,9 +37,9 @@
 
   /* Layout (fixed) */
   --header-height:     60px;
-  --border-radius-sm:  6px;
-  --border-radius-md:  8px;
-  --border-radius-lg:  12px;
+  --border-radius-sm:  8px;
+  --border-radius-md:  12px;
+  --border-radius-lg:  16px;
 
   /* Typography */
   --font-family-base: 'Inter', system-ui, -apple-system, sans-serif;

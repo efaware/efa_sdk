@@ -2,6 +2,16 @@
 
 All notable changes to this template will be documented here.
 
+## [1.30.0] - 2026-12-28
+
+### Changed
+
+- **Rundere Ecken.** `--border-radius-sm|md|lg` = 8/12/16 px statt 6/8/12 px, dieselben Werte wie in efa chat. Zugleich gilt eine neue Zuordnung: `sm` für Bedienelemente (Buttons, Felder, Badges), `md` für Karten, Tabellen und Hinweise, `lg` für Dialoge, Menüs und Panels. Bisher standen Buttons und Felder auf `md`. Regel: `CLAUDE.md` → „Runde Ecken“.
+
+### Upgrade für bestehende Apps
+
+In `frontend/converge-tokens.css` und `frontend/src/index.css` `--border-radius-sm: 8px; --border-radius-md: 12px; --border-radius-lg: 16px;` setzen. Danach die eigenen Klassen durchgehen: Buttons und Felder mit `rounded-md` (oder `rounded`) auf `rounded-sm`, Karten mit `rounded-lg` auf `rounded-md`, eigene Menüs auf `rounded-lg`. Nur die Werte zu tauschen macht aus Feldern Pillen. `@efa-one/sdk` ≥ 2.5.0 ordnet auch `Popover`, `Combobox` und `DateTimeField` richtig zu. Freiwillig: Eine App, die ihre Werte behält, sieht aus wie vorher.
+
 ## [1.29.0] - 2026-12-28
 
 ### Changed

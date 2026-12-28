@@ -537,6 +537,22 @@ embedded app are handled by the kernel. Apps get this with the version bump, the
 change. Remove your own `maximum-scale=1` or `user-scalable=no` from `index.html`, they block pinch zoom.
 A field that is meant to be larger needs its size as an inline `style`, a class such as `text-2xl` loses.
 
+Also in 2.5.0, all optional and without a kernel change:
+
+- **Radius by meaning.** The platform now uses 8/12/16 px for `--border-radius-sm|md|lg` (before: 6/8/12).
+  The kit still takes its corners only from the app's own tokens, so an app that keeps its values keeps its
+  look. What moved to the right token: `DateTimeField` and the pencil in `RecordDialog` use `sm` like every
+  other control, `Popover` and the `Combobox` list use `lg` like `DropdownMenu`, `SidePanel` is rounded on
+  its free edge, `Kbd` is capped at 4 px. `Dialog` and `SidePanel` clip their content at the corners.
+- **`DataTable`:** `selection.isSelectable(row)` leaves rows without a checkbox and out of “Alle”;
+  `rowStyle(row)` adds a style per row and to the header of the group that contains it.
+- **`Dialog`:** `headerExtra` (fixed area below the title, for example `Tabs`), `height="fill"` (fixed
+  height, no jump between tabs), `size="6xl"`. A dialog above another dialog now dims the lower one.
+- **`Tabs`:** `hasError` per item shows a red dot.
+
+An app that switches to 8/12/16 px sets the three tokens and then checks its own classes: buttons and
+fields that use `rounded-md` belong on `rounded-sm`, menus and dialogs on `rounded-lg`.
+
 ## License
 
 [Apache-2.0](./LICENSE) — permissive with a patent grant, so customers and partners
