@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.28.0
+efa-app-template-version: 1.29.0
 
 ## What this is
 
