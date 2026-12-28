@@ -2,6 +2,12 @@
 
 All notable changes to this template will be documented here.
 
+## [1.31.1] - 2026-12-28
+
+### Fixed
+
+- **Das Backend kennt seine Version.** `docker-image.yml` reicht `APP_VERSION` auch an das Backend-Image durch (bisher nur an das Frontend), und `/health` meldet diesen Image-Tag statt `unknown`. Bestehende Apps übernehmen beides: die zwei `build-args`-Zeilen im Workflow und `backend/src/routes/health.ts`.
+
 ## [1.31.0] - 2026-12-28
 
 ### Changed

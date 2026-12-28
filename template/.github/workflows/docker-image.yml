@@ -79,6 +79,8 @@ jobs:
           context: .
           file: ./backend/Dockerfile
           platforms: linux/amd64
+          build-args: |
+            APP_VERSION=${{ github.ref_name }}
           push: true
           tags: ${{ steps.meta_backend.outputs.tags }}
           labels: ${{ steps.meta_backend.outputs.labels }}
