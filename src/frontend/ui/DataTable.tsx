@@ -65,6 +65,9 @@ import { downloadFile, toCsv, toXlsx, trimChar, XLSX_MIME, type ExportCell, type
 const GROUP_KEY_SEP = '\x1f';
 const EMPTY_GROUP_LABEL = '– ohne –';
 
+/** Menüs der Tabelle scrollen, wenn sie höher sind als der Platz im Fenster (viele Spalten); sonst wäre „Zurücksetzen“ ganz unten nicht erreichbar. */
+const MENU_FIT_CLASS = 'max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto';
+
 // Radien der kleinen Bedienelemente (Kopf-Knöpfe, Filter-Felder, Icon-Knöpfe,
 // Zieh-Griff). Sie nehmen bewusst den kleinsten Token: mit der Plattform-Rundung
 // (sm/md/lg = 8/12/16 px) würden Felder sonst zu Pillen. Die 16×16-Box im
@@ -963,7 +966,7 @@ export function DataTable<T, K extends string | number>({
                       {isFiltered && <Filter className="w-3 h-3 signal-text-primary" />}
                     </button>
                   </DropdownMenu.Trigger>
-                  <DropdownMenu.Content className="min-w-[220px] p-1">
+                  <DropdownMenu.Content collisionPadding={8} className={`min-w-[220px] p-1 ${MENU_FIT_CLASS}`}>
                     {col.sortable !== false && (
                       <>
                         <DropdownMenu.Item onSelect={() => setSort(col.id, 'asc')}>
@@ -1554,7 +1557,7 @@ function ColumnInventoryButton<T>({
           <Settings className="w-4 h-4" />
         </button>
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content className="min-w-[260px] p-2">
+      <DropdownMenu.Content collisionPadding={8} className={`min-w-[260px] p-2 ${MENU_FIT_CLASS}`}>
         {/* Gruppieren-Sektion: aktive Ebenen mit Reihenfolge + Hinzufügen-Dropdown. */}
         <div className="text-xs font-semibold mb-2 text-[var(--color-text-muted)] uppercase">Gruppieren nach</div>
         {groupBy.length === 0 ? (
