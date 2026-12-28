@@ -6,12 +6,14 @@ import { seedDefaults } from './db/seed';
 import authRouter from './routes/auth';
 import healthRouter from './routes/health';
 import openapiRouter from './routes/openapi';
+import viewPreferencesRouter from './routes/viewPreferences';
 import { registerPermissions } from '@efa-one/sdk/backend/permissions';
 import { registerApiMetadata } from '@efa-one/sdk/backend/apiRegistry';
 import { onUserDeleted } from '@efa-one/sdk/backend/userDeletions';
 import { deleteUserData } from './userDeletions';
 import { readCookies } from './middleware/cookies';
 import { corsFromEnv } from './middleware/cors';
+import { jsonErrors } from './middleware/errors';
 
 // ─── Structured logging ───────────────────────────────────────────────────────
 
@@ -34,6 +36,7 @@ app.use(readCookies);
 app.use('/health', healthRouter);
 app.use('/api/openapi.json', openapiRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/view-preferences', viewPreferencesRouter);
 
 // Dev routes – nur bei ausdrücklich ENVIRONMENT=development und nie im gebauten
 // Image. Fehlt ENVIRONMENT oder steht etwas anderes drin (production, staging,
@@ -87,6 +90,9 @@ if (process.env.SERVE_STATIC === 'true') {
 
   log('info', 'Static SPA serving enabled', { staticDir });
 }
+
+// Muss als letzte Middleware stehen, sonst antwortet Express bei Fehlern mit HTML.
+app.use(jsonErrors);
 
 // ─── Graceful shutdown ────────────────────────────────────────────────────────
 

@@ -28,6 +28,7 @@ let sqlitePoolStub: {
   end: ReturnType<typeof vi.fn>;
   on: ReturnType<typeof vi.fn>;
 };
+const setTypeParserMock = vi.fn();
 let createSqlitePoolMock: ReturnType<typeof vi.fn>;
 
 /** Setzt Env, mockt die Treiber und lädt `src/db.ts` frisch. */
@@ -40,6 +41,7 @@ async function loadDb(env: Partial<Record<(typeof ENV_KEYS)[number], string | un
 
   vi.resetModules();
   vi.doMock('pg', () => ({
+    types: { builtins: { DATE: 1082 }, setTypeParser: setTypeParserMock },
     Pool: class {
       connectionString: string | undefined;
       query = vi.fn().mockResolvedValue({ rows: [], rowCount: 0 });
@@ -84,6 +86,17 @@ describe('db.ts – Treiberwahl über DB_DRIVER', () => {
     expect(createSqlitePoolMock).not.toHaveBeenCalled();
     expect(createdPgPools).toHaveLength(1);
     expect(createdPgPools[0].connectionString).toBe('postgres://u:p@localhost:5432/app');
+  });
+
+  it('lässt DATE-Spalten als Text, damit der Tag in JSON nicht verrutscht', async () => {
+    // Act
+    setTypeParserMock.mockClear();
+    await loadDb({ DATABASE_URL: 'postgres://u:p@localhost:5432/app' });
+
+    // Assert
+    const [oid, parse] = setTypeParserMock.mock.calls[0] as [number, (v: string) => unknown];
+    expect(oid).toBe(1082);
+    expect(parse('2027-06-30')).toBe('2027-06-30');
   });
 
   it('nutzt bei DB_DRIVER=sqlite den SQLite-Adapter (Single-Container-Stack)', async () => {

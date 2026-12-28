@@ -43,6 +43,8 @@ const perFileThresholds = {
   'src/routes/dev.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
   'src/middleware/cookies.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
   'src/middleware/cors.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
+  'src/middleware/errors.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
+  'src/routes/viewPreferences.ts': { lines: 100, statements: 100, functions: 100, branches: 100 },
 };
 
 // Die Config wird immer aus dem Backend-Root geladen (dort läuft `npm test`).

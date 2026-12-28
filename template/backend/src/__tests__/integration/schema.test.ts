@@ -25,4 +25,11 @@ describe('schema.sql', () => {
     await db.pool.query(`INSERT INTO app_users (converge_id) VALUES ('u-1')`);
     await expect(db.pool.query(`INSERT INTO app_users (converge_id) VALUES ('u-1')`)).rejects.toMatchObject({ code: '23505' });
   });
+
+  it('löscht mit der Person auch ihre gespeicherten Ansichten', async () => {
+    await db.pool.query(`INSERT INTO app_users (converge_id) VALUES ('u-1')`);
+    await db.pool.query(`INSERT INTO view_preferences (user_id, list_id, prefs) SELECT id, 'items.list', '{}' FROM app_users`);
+    await db.pool.query(`DELETE FROM app_users WHERE converge_id = 'u-1'`);
+    expect((await db.pool.query('SELECT 1 FROM view_preferences')).rows).toEqual([]);
+  });
 });

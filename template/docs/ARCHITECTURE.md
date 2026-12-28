@@ -18,7 +18,7 @@ App Backend (Express)
   │  Issues own session JWT → httpOnly cookie app_session
   ▼
 App Database (PostgreSQL)
-  app_users, example_items, ...
+  app_users, view_preferences, ...
 ```
 
 ## Auth Flow

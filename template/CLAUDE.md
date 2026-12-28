@@ -98,7 +98,7 @@ Node zerlegt Multipart selbst, Express begrenzt vorher die Größe. Nach dem Aut
 einhängen, denn die Datei liegt im Speicher (also für einzelne Dateien bis etwa 20 MB):
 
 ```ts
-const readBody = express.raw({ type: 'multipart/form-data', limit: '10mb', inflate: false }); // zu groß → 413
+const readBody = express.raw({ type: 'multipart/form-data', limit: '10mb', inflate: false }); // zu groß → 413 als JSON (middleware/errors.ts)
 
 router.post('/', requireAuth, readBody, async (req, res) => {
   const headers = { 'content-type': req.headers['content-type'] ?? '' };
@@ -140,7 +140,7 @@ nimmt sie gar nicht erst auf:
 | `multer`, `busboy` | `express.raw` + `Response.formData()` (siehe oben „Datei-Uploads“) |
 | `better-sqlite3` | `node:sqlite` über `backend/src/dbSqlite.ts` |
 | `winston`, `pino`, `morgan` | eine Zeile JSON über `console.log`, wie `log()` in `backend/src/index.ts` |
-| `node-cron` | `setInterval` mit eigener Fälligkeitsprüfung |
+| `node-cron` | `setInterval` mit eigener Fälligkeitsprüfung (siehe „Tägliche Aufgaben“) |
 | `supertest`, `msw`, `@testcontainers/postgresql` | `testRequest`, `mockHttp`, `pgContainer`/`pgDocker` in `backend/test/helpers/` |
 | `ts-node`, `tsx`, `nodemon`, `tsconfig-paths` | `backend/scripts/ts-register.cjs` mit `node --watch` (`npm run dev`) |
 
@@ -274,7 +274,7 @@ zusätzlich die interne `TESTING.md`; hier nur, was für diese App-Vorlage gilt.
 
 | Ort | Inhalt |
 |---|---|
-| `backend/test/helpers/` | geteilte Bausteine: `sqliteDb` (echte Temp-SQLite aus `schema.sqlite.sql`), `pgContainer` (eigene Datenbank in einem echten Postgres, startet es über `pgDocker`), `testApp` (Express-App um einen Router), `testRequest` (HTTP-Aufrufe gegen eine Express-App, Schreibweise wie `supertest`), `mockHttp` (Antworten fremder Dienste, Schreibweise wie `msw`) |
+| `backend/test/helpers/` | geteilte Bausteine: `sqliteDb` (echte Temp-SQLite aus `schema.sqlite.sql`), `pgContainer` (eigene Datenbank in einem echten Postgres, startet es über `pgDocker`), `testApp` (Express-App um einen Router), `testRequest` (HTTP-Aufrufe gegen eine Express-App, Schreibweise wie `supertest`), `mockHttp` (Antworten fremder Dienste, Schreibweise wie `msw`), `session` (`loginAs`: angemeldete Anfragen mit bestimmten Rechten) |
 | `backend/test/factories/` | typsichere Factories für Domänenobjekte |
 | `backend/src/__tests__/unit/` | reine Logik, I/O gemockt |
 | `backend/src/__tests__/routes/` | HTTP-Aufrufe (`testRequest`) gegen den echten Router-Stack |
@@ -283,7 +283,7 @@ zusätzlich die interne `TESTING.md`; hier nur, was für diese App-Vorlage gilt.
 **`backend/test/**` liegt bewusst außerhalb `src/`** und ist in `tsconfig.json`
 ausgeschlossen — Testcode darf nie im `dist/` landen. Weil Vitest per esbuild
 transpiliert und dabei **nicht** typprüft, gibt es dafür `tsconfig.test.json` und
-`npm run typecheck:test`. Beides mitziehen, wenn du Testverzeichnisse verschiebst.
+`npm run typecheck:test` (im Backend). Beides mitziehen, wenn du Testverzeichnisse verschiebst.
 
 Drei Kommandos:
 
@@ -302,6 +302,18 @@ const server = setupServer(http.get('*/v1/models', () => HttpResponse.json({ dat
 beforeAll(() => server.listen());        // jeder Aufruf ohne Handler ist ein Fehler, außer an localhost
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
+```
+
+Geschützte Routen testet `loginAs` aus `test/helpers/session`. Der Helfer spielt den Kernel für
+Sitzung und Rechte und muss der **erste Import** sein: Das SDK merkt sich `fetch` und
+`CONVERGE_GATEWAY_URL` beim Laden, deshalb erreicht `mockHttp` diese Aufrufe nicht (Antwort 503).
+
+```ts
+import { loginAs } from '../../../test/helpers/session'; // vor den Routen
+import request from '../../../test/helpers/testRequest';
+
+const chef = loginAs({ permissions: ['efa_myapp.admin'] });
+await request(app).delete('/api/items/1').set('Cookie', chef.cookie); // ohne das Recht: 403
 ```
 
 Im **Single-Container-Stack** entfallen `vitest.integration.config.ts`, das Skript
@@ -323,9 +335,9 @@ bekommen nur einen Export-Flächen-Test — ihr Verhalten gehört ins SDK, nicht
 
 ### Mehrere Sprachen: `frontend/src/lib/i18n.tsx`
 
-Eine rein deutsche App braucht keine Übersetzungsfunktion: Texte direkt in den Code schreiben
-und `frontend/src/lib/i18n.tsx` samt Test und dem Eintrag in `frontend/vitest.config.ts`
-löschen. Bei mehreren Sprachen liegt alles schon da, ohne `i18next`:
+Eine rein deutsche App braucht keine Übersetzungsfunktion: Texte direkt in den Code schreiben,
+`frontend/src/lib/i18n.tsx` samt Test und dem Eintrag in `frontend/vitest.config.ts` löschen,
+ebenso `APPINFO.en.md`. Bei mehreren Sprachen liegt alles schon da, ohne `i18next`:
 
 ```tsx
 // src/i18n.ts — Texte in src/locales/de.json und en.json
@@ -352,7 +364,40 @@ t('auftrag.anzahl', { count });
 
 Fehlt ein Text in der gewählten Sprache, erscheint der deutsche, fehlt auch der, der Schlüssel.
 Kommen Texte aus dem Backend (Fehlermeldungen), dort `loadLocales` und `t` aus
-`@efa-one/sdk/backend/i18n-backend` nehmen.
+`@efa-one/sdk/backend/i18n-backend` nehmen: `loadLocales(path.join(__dirname, 'locales'))` beim
+Start, Dateien in `backend/src/locales/` (die Dockerfiles kopieren den Ordner mit). `t` kann dort
+nur flache Schlüssel, keine Platzhalter und keine Ein-/Mehrzahl. Braucht eine Meldung das, schickt
+das Backend einen Fehlercode mit Werten, und die Oberfläche übersetzt.
+
+Die festen Texte der SDK-Bausteine (`DataTable`: „Exportieren“, „Spalten konfigurieren“, `Dialog`:
+„Schließen“) gibt es bisher nur auf Deutsch. Dem User das bei mehreren Sprachen vorab sagen.
+
+### Tägliche Aufgaben (Löschfristen, Erinnerungen, Berichte)
+
+Ohne Paket: stündlich prüfen, ob die Aufgabe heute schon lief, den letzten Lauf in der Datenbank
+merken. So holt die App nach einem Neustart Versäumtes nach und läuft nie doppelt am selben Tag.
+
+```ts
+// schema.sql / schema.sqlite.sql: CREATE TABLE IF NOT EXISTS job_runs (name VARCHAR PRIMARY KEY, last_day VARCHAR NOT NULL);
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date()); // 2027-06-30
+
+export async function runDaily(name: string, job: () => Promise<void>): Promise<void> {
+  const { rows } = await pool.query<{ last_day: string }>('SELECT last_day FROM job_runs WHERE name = $1', [name]);
+  if (rows[0]?.last_day === today()) return;
+  await job(); // wirft sie, bleibt der Tag offen und die nächste Stunde versucht es erneut
+  await pool.query(
+    'INSERT INTO job_runs (name, last_day) VALUES ($1, $2) ON CONFLICT (name) DO UPDATE SET last_day = excluded.last_day',
+    [name, today()],
+  );
+}
+
+// src/index.ts, nach initDb()
+const tick = () => runDaily('cleanup', deleteOldEntries).catch((err) => log('error', 'Job failed', { err: String(err) }));
+void tick();
+setInterval(tick, 60 * 60 * 1000).unref();
+```
+
+Die Aufgabe selbst muss einen abgebrochenen Lauf vertragen, denn der nächste fängt von vorn an.
 
 ## Stack-Varianten: Standard (3 Container) vs. Single-Container
 
@@ -694,10 +739,10 @@ starte beim ersten unbeantworteten Punkt.
 | 3 | Welche Vorgänge in deiner App sollen im efa-one-Dashboard als Kennzahlen sichtbar werden? | (a) Anzahl neuer Einträge  (b) Abgeschlossene Vorgänge  (c) Fehler / Abbrüche  (d) Eigene | `reportEvent` / `reportActivity` / `reportMetric`-Hooks in den passenden Routen (siehe „Audit & Reporting accompany every business logic change" weiter unten) |
 | 4 | Welche Vorgänge müssen revisionssicher protokolliert werden? | (a) Nur Löschungen  (b) Genehmigungen + Statusänderungen + Löschen (Empfehlung bei Compliance)  (c) Alle Schreibvorgänge  (d) Keine | `logAudit('entity.verb', { targetId, …context })` in den entsprechenden Routen |
 | 5 | Wann sollen Nutzer eine Push-Benachrichtigung in efa-one erhalten? | (a) Bei Zuweisung  (b) Bei Fehler / Frist  (c) Nie  (d) Eigene | `sendNotification({ userId, type, title, body, link })` mit deep-link auf die App |
-| 6 | Versendet die App E-Mails nach außen? | (a) Nein  (b) Transaktional (Bestätigung, Reset)  (c) Regelmäßige Reports — Cron geplant | `sendMail({ to, subject, body_text })` aus `@efa-one/sdk/backend/mail`. Bei (c): Hinweis „Cron-Jobs sind geplant (`@efa-one/sdk` `jobs`, BACKLOG), vorerst nur manueller / externer Trigger" |
+| 6 | Versendet die App E-Mails nach außen? | (a) Nein  (b) Transaktional (Bestätigung, Reset)  (c) Regelmäßige Reports — Cron geplant | `sendMail({ to, subject, body_text })` aus `@efa-one/sdk/backend/mail`. Bei (c): Versand über „Tägliche Aufgaben“ (eigene Fälligkeitsprüfung, kein Paket) |
 | 7 | Soll der efa-one-KI-Assistent Aktionen in deiner App ausführen können (z.B. „Lege einen neuen Kunden an" per Sprachbefehl)? | (a) Nein, App ist nur über UI bedienbar  (b) Nur Lesen (Listen abfragen)  (c) Lesen + Schreiben | `registerApiMetadata(SERVICE_KEY, { capabilities: [...] })` mit `ApiCapability`-Einträgen pro Aktion; URL-Parameter `:id` müssen im `requestSchema` als Property vorkommen |
 | 8 | Greift deine App auf Daten anderer efa-apps zu (Kalender, Mail, Chat, ZBV, …)? | (a) Nein  (b) Mehrfach-Auswahl aus installierten Apps  (c) Eigene Liste | Service-Keys in `docs/intake.md §8`; `resolveService(...)` + `serviceClient.call(...)` in `backend/src/services/`-Stubs; **niemals** hardcoded Hosts |
-| 9 | In welchen Sprachen soll die App verfügbar sein? | (a) Nur Deutsch (Empfehlung für interne Apps)  (b) Deutsch + Englisch  (c) Mehr | bei (a): Texte direkt im Code, `frontend/src/lib/i18n.tsx` samt Test und Eintrag in `frontend/vitest.config.ts` löschen. Bei (b)/(c): `frontend/src/locales/{de,…}.json` + `frontend/src/lib/i18n.tsx` (siehe „Mehrere Sprachen“, kein `i18next`); im Backend `loadLocales()` falls Texte zurückgegeben werden |
+| 9 | In welchen Sprachen soll die App verfügbar sein? | (a) Nur Deutsch (Empfehlung für interne Apps)  (b) Deutsch + Englisch  (c) Mehr | bei (a): Texte direkt im Code, `frontend/src/lib/i18n.tsx` samt Test und Eintrag in `frontend/vitest.config.ts` löschen, ebenso `APPINFO.en.md`. Bei (b)/(c): `frontend/src/locales/{de,…}.json` + `frontend/src/lib/i18n.tsx` (siehe „Mehrere Sprachen“, kein `i18next`; feste Texte der SDK-Tabellen und -Dialoge bleiben deutsch, vorab sagen); im Backend `loadLocales()` falls Texte zurückgegeben werden |
 
 ### KI-Zugang über einen API-Key (nach den Pflichtfragen)
 
@@ -757,7 +802,7 @@ Funktion noch einmal nachfragen.
 | 10 | Sollen Belege oder Dokumente per OCR ausgelesen werden? | „Beleg", „Rechnung", „Scan", „PDF", „Dokument" | setzt KI-Zugang (b) voraus, Typ „Texterkennung" am Key; `POST /v1/ocr` am efa Gateway mit `EFA_AI_KEY`, Modell aus `GET /v1/models`; Upload-Route-Stub |
 | 11 | Soll die App eigenes Wissen für KI-Antworten bereitstellen (RAG / Wissens-Silo)? | „Anleitung", „FAQ", „Wissen", „Suche" | `converge_ai` Silo-Anlage beim Start; Embedding-/Such-Aufrufe |
 | 12 | Soll der Nutzer per Sprache eingeben können (Voice2Text)? | „Sprache", „Aufnahme", „mobil", „unterwegs" | setzt KI-Zugang (b) voraus, Typ „Spracherkennung" am Key; `POST /v1/audio/transcriptions` am efa Gateway mit `EFA_AI_KEY` (Audio als `multipart/form-data`), Modell aus `GET /v1/models`; Mikrofon-Button im Frontend |
-| 13 | Soll die App planmäßig im Hintergrund laufen (z.B. nächtlicher Reminder, wöchentlicher Report)? *(geplant, BACKLOG)* | „täglich", „wöchentlich", „Erinnerung", „Report" | TODO ins README + intake.md mit Hinweis „kommt später ins SDK (`@efa-one/sdk` `jobs`, BACKLOG)" |
+| 13 | Soll die App planmäßig im Hintergrund laufen (z.B. nächtlicher Reminder, wöchentlicher Report)? | „täglich", „wöchentlich", „Erinnerung", „Report" | `runDaily` nach dem Muster in „Tägliche Aufgaben“, kein `node-cron`; Uhrzeit und Schalter als Einstellung der App, wenn ein Admin sie ändern soll |
 
 ### Was NICHT abgefragt wird (immer automatisch im Template)
 
@@ -1350,15 +1395,10 @@ const viewPrefs = createViewPreferencesClient({ apiBase: getApiBase });
 Die Ansicht (Spalten/Sort/Filter/Gruppierung) persistiert der injizierte
 `persistence`-Adapter. Der Standard-Client spricht den plattformweiten Endpoint
 `GET/PUT/DELETE /api/view-preferences/:listId`. Backend-seitig braucht jede
-verwendende App daher:
-- DB-Tabelle `{app}_view_preferences` in `schema.sql`
-- Route `routes/viewPreferences.ts` mit GET/PUT/DELETE `/api/view-preferences/:listId`
-
-als 1:1-Vorlage siehe
-[`apps/converge-textbausteine/backend/src/routes/viewPreferences.ts`](../../apps/converge-textbausteine/backend/src/routes/viewPreferences.ts)
-und das Tabellen-DDL im Backend-`schema.sql` derselben App. (Ohne
-`persistence`-Prop läuft die DataTable auch ohne dieses Backend — dann nur nicht
-persistent.)
+verwendende App daher die Tabelle `view_preferences` und die Route
+`backend/src/routes/viewPreferences.ts`. Beides liegt seit Template 1.31.0 fertig bei, für
+PostgreSQL und SQLite. (Ohne `persistence`-Prop läuft die DataTable auch ohne dieses
+Backend — dann nur nicht persistent.)
 
 **Verzicht ist kein Default mehr.** Wer eine neue Liste schreibt und den
 Vertrag nicht erfüllt, baut sie noch einmal — das ist explizit beschlossen,
@@ -1392,7 +1432,7 @@ nachdem mehrere Apps inkonsistente Listen produziert haben.
 5. **Benutzer-persistierte Ansicht:** Spalten-Sichtbarkeit, -Reihenfolge,
    -Breiten, aktive Sortierung und aktive Filter werden **pro Liste pro User**
    persistiert. Persistenz **App-lokal in der App-DB** über die Tabelle
-   `{app}_view_preferences` und den injizierten `persistence`-Adapter der
+   `view_preferences` und den injizierten `persistence`-Adapter der
    `DataTable` (`createViewPreferencesClient` aus
    `@efa-one/sdk/frontend/viewPreferences`). Keine zentrale Kernel-Tabelle,
    keine `localStorage`-Persistenz.
@@ -1442,8 +1482,8 @@ bei Refactorings.
 
 **Backend-Mindestanforderung** für jede App mit Listen:
 
-- DB-Tabelle `{app}_view_preferences (user_id UUID, list_id VARCHAR, prefs JSONB, updated_at, tenant, PRIMARY KEY(user_id, list_id))`
-- Routen `GET/PUT/DELETE /api/view-preferences/:listId`
+- DB-Tabelle `view_preferences` (liegt bei; Bestands-Apps nennen sie `{app}_view_preferences`)
+- Routen `GET/PUT/DELETE /api/view-preferences/:listId` (liegen bei: `routes/viewPreferences.ts`)
 
 **Frontend-Mindestanforderung:**
 

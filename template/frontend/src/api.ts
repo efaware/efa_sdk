@@ -1,5 +1,16 @@
 import { getApiBase } from './convergeApi';
 
+/** Fehlerantwort des Backends. `status` unterscheidet z. B. 404 (gibt es nicht) von anderen Fehlern. */
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 /**
  * apiFetch – authenticated fetch to the app's own backend.
  *
@@ -8,6 +19,8 @@ import { getApiBase } from './convergeApi';
  *
  * Auth is handled via the httpOnly app_session cookie (set by /api/auth/exchange).
  * No Authorization header needed – credentials: 'include' sends the cookie automatically.
+ *
+ * Resolves to undefined for 204 (typical for DELETE), throws ApiError for every error status.
  */
 export async function apiFetch<T = unknown>(
   path: string,
@@ -32,9 +45,10 @@ export async function apiFetch<T = unknown>(
     } catch {
       // ignore parse errors
     }
-    throw new Error(message);
+    throw new ApiError(res.status, message);
   }
 
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -50,6 +64,6 @@ export async function apiFetch<T = unknown>(
 //   const viewPrefs = createViewPreferencesClient({ apiBase: getApiBase });
 //   <DataTable persistence={viewPrefs} listId="items.list" … />
 //
-// Backend-Voraussetzung dafür: GET/PUT/DELETE /api/view-preferences/:listId +
-// eine `{app}_view_preferences`-Tabelle (siehe CLAUDE.md „Listen-Verhalten").
+// Das Backend dafür liegt bei: `backend/src/routes/viewPreferences.ts` und die Tabelle
+// `view_preferences` (siehe CLAUDE.md „Listen-Verhalten").
 // Ohne `persistence`-Prop läuft die DataTable rein In-Memory.

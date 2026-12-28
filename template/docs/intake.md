@@ -8,7 +8,7 @@ Beim Bearbeiten der App liest Claude diese Datei, BEVOR er Code schreibt — bea
 |---|---|
 | Erstellt | {YYYY-MM-DD} |
 | Beantwortet von | {user_email} |
-| Template-Version | 1.17.0 |
+| Template-Version | {template_version} |
 
 > **Status-Kürzel:**
 > ⏳ offen — Frage steht aus
@@ -130,6 +130,17 @@ Beim Bearbeiten der App liest Claude diese Datei, BEVOR er Code schreibt — bea
 
 ---
 
+## Schutzbedarf
+
+**Frage:** Was passiert, wenn Daten der App bekannt werden (Vertraulichkeit), falsch sind (Integrität) oder die App ausfällt (Verfügbarkeit)? Je Ziel normal, hoch oder sehr hoch.
+
+- Status: ⏳ offen
+- Antwort: Schutzbedarf: V … · I … · A …
+- Begründung (ein Satz je Ziel):
+- Folgen für die App (bei „normal“: keine zusätzlichen Maßnahmen):
+
+---
+
 ## KI-Zugang
 
 ### KI. Nutzt die App KI?
@@ -182,11 +193,10 @@ Diese Fragen werden nur gestellt, wenn die App-Beschreibung darauf hindeutet (He
   - `POST https://ai.efaone.de/v1/audio/transcriptions` mit dem `EFA_AI_KEY` (OpenAI-kompatibel, Audio als `multipart/form-data`), Modell aus `GET /v1/models`
   - Mikrofon-Button-Hook im Frontend
 
-### 13. Hintergrund-Aufgaben (Cron) — geplant
+### 13. Hintergrund-Aufgaben
 **Frage:** Soll die App planmäßig im Hintergrund laufen (z.B. nächtlicher Reminder, wöchentlicher Report)?
 
-- Status: ↪ übersprungen (Funktion ist BACKLOG)
+- Status: ↪ übersprungen
 - Antwort:
 - Ableitung (falls gewünscht):
-  - Aktuell als TODO ins README aufnehmen
-  - Sobald `@efa-one/sdk` einen `jobs`-Subpfad hat: Job-Registrierung beim App-Start
+  - `runDaily` nach dem Muster in `CLAUDE.md` → „Tägliche Aufgaben“, kein `node-cron`
