@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.27.0
+efa-app-template-version: 1.28.0
 
 ## What this is
 
@@ -63,6 +63,8 @@ npm-Paket (auch `devDependencies`) und jedes neue OS-/`apk`-Paket:
    verteilt werden, bevor es einen CVE-Eintrag gibt. `backend/.npmrc` und
    `frontend/.npmrc` setzen dafür `min-release-age=7` (wirkt ab npm 11.10; ältere npm
    warnen „Unknown project config“ und ignorieren es, dann fängt es das Gate).
+   Dieselben Dateien schalten Installations-Skripte fremder Pakete ab (`ignore-scripts=true`);
+   die Dockerfiles kopieren sie mit, damit das auch beim Image-Bau gilt.
 3. **Keine Pakete, die nicht mehr gewartet werden.** Die eingesetzte Version ist nicht
    als deprecated markiert, das GitHub-Repository ist nicht archiviert, und das letzte
    Release ist höchstens **zwei Jahre** alt.
@@ -85,14 +87,33 @@ Abhängigkeit wieder heraus, wenn dir keine ehrliche Begründung einfällt.
 }
 ```
 
+**Datei-Uploads** brauchen kein Paket (`multer` gehört seit Template 1.28.0 nicht mehr dazu).
+Node zerlegt Multipart selbst, Express begrenzt vorher die Größe. Nach dem Auth-Guard
+einhängen, denn die Datei liegt im Speicher (also für einzelne Dateien bis etwa 20 MB):
+
+```ts
+const readBody = express.raw({ type: 'multipart/form-data', limit: '10mb', inflate: false }); // zu groß → 413
+
+router.post('/', requireAuth, readBody, async (req, res) => {
+  const headers = { 'content-type': req.headers['content-type'] ?? '' };
+  const form = await new Response(req.body, { headers }).formData().catch(() => null);
+  const file = form?.get('file');
+  if (!(file instanceof File)) return res.status(400).json({ error: 'Datei fehlt' });
+  const data = Buffer.from(await file.arrayBuffer());
+  // Typ am Inhalt prüfen (file.type kommt vom Client) und unter eigenem Namen ablegen, nie unter file.name.
+});
+```
+
+Heißt `Response` in der Datei schon der Typ aus `express`, `globalThis.Response` schreiben.
+
 **Ausnahmen** stehen begründet in `efa.dependencyExceptions` (Schlüssel `paket` oder
 `paket@version`), z. B. ein Paket ohne Release seit zwei Jahren, das trotzdem fertig und
 unverzichtbar ist, oder ein dringender Sicherheitsfix, der jünger als 7 Tage ist (dann
 einmalig `npm install <paket>@<version> --min-release-age=0`). Eine Ausnahme ist die
-Ausnahme: zuerst den Ersatz durch eigenen Code prüfen. Die Ausnahmen, die das Template
-selbst mitbringt (`ts-node`, `tsconfig-paths`), sind zum Ablösen markiert. `cookie-parser`
-ist seit Template 1.20.1 durch eigenen Code ersetzt (`backend/src/middleware/cookies.ts`,
-rund 30 Zeilen): das Muster für solche Fälle.
+Ausnahme: zuerst den Ersatz durch eigenen Code prüfen. Das Template selbst braucht keine.
+Muster für eigenen Code statt Paket: `backend/src/middleware/cookies.ts` (statt
+`cookie-parser`, rund 30 Zeilen), `backend/scripts/ts-register.cjs` (statt `ts-node` und
+`tsconfig-paths`) und `backend/test/helpers/testRequest.ts` (statt `supertest`).
 
 **Prüfen:** `node scripts/check-deps.mjs` (lokal gegen `origin/main`, auch Teil von
 `scripts/ci-local.sh`). In CI läuft dieselbe Prüfung im Security-Gate
@@ -221,10 +242,10 @@ zusätzlich die interne `TESTING.md`; hier nur, was für diese App-Vorlage gilt.
 
 | Ort | Inhalt |
 |---|---|
-| `backend/test/helpers/` | geteilte Bausteine: `sqliteDb` (echte Temp-SQLite aus `schema.sqlite.sql`), `testApp` (Express-App um einen Router) |
+| `backend/test/helpers/` | geteilte Bausteine: `sqliteDb` (echte Temp-SQLite aus `schema.sqlite.sql`), `testApp` (Express-App um einen Router), `testRequest` (HTTP-Aufrufe gegen eine Express-App, Schreibweise wie `supertest`) |
 | `backend/test/factories/` | typsichere Factories für Domänenobjekte |
 | `backend/src/__tests__/unit/` | reine Logik, I/O gemockt |
-| `backend/src/__tests__/routes/` | supertest gegen den echten Router-Stack |
+| `backend/src/__tests__/routes/` | HTTP-Aufrufe (`testRequest`) gegen den echten Router-Stack |
 
 **`backend/test/**` liegt bewusst außerhalb `src/`** und ist in `tsconfig.json`
 ausgeschlossen — Testcode darf nie im `dist/` landen. Weil Vitest per esbuild
@@ -1273,7 +1294,7 @@ nachdem mehrere Apps inkonsistente Listen produziert haben.
    Destruktive Bulk-Aktionen behalten den **Bestätigungsdialog** — „ohne
    Dialog" meint hier „ohne pro-Item-Eingabe", nicht „ohne Bestätigung".
 3. **Spalten-Header als Trigger:** Klick auf eine Spalten-Überschrift öffnet
-   ein Radix Popover/DropdownMenu mit:
+   ein `Popover`/`DropdownMenu` (SDK) mit:
    - Sortieren aufsteigend
    - Sortieren absteigend
    - Filtern → öffnet einen Spalten-Filter-Dialog (typabhängig:

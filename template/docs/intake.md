@@ -160,7 +160,7 @@ Diese Fragen werden nur gestellt, wenn die App-Beschreibung darauf hindeutet (He
 - Ableitung (falls aktiviert):
   - setzt den KI-Zugang voraus (Block „KI-Zugang“ = b, Typ „Texterkennung (OCR)“ am Key)
   - `POST https://ai.efaone.de/v1/ocr` mit dem `EFA_AI_KEY`, OCR-Modell aus `GET /v1/models`
-  - Upload-Route in `backend/src/routes/uploads.ts`
+  - Upload-Route in `backend/src/routes/uploads.ts` (Muster ohne Paket: `CLAUDE.md` → „Datei-Uploads“)
 
 ### 11. Wissens-Silos / RAG
 **Frage:** Soll die App eigenes Wissen für KI-Antworten bereitstellen?

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
-import request from 'supertest';
+import request from '../../../test/helpers/testRequest';
 import express from 'express';
 import { readCookies } from '../../middleware/cookies';
 import { startTestDb, type TestDb } from '../../../test/helpers/sqliteDb';

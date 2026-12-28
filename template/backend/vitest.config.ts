@@ -34,7 +34,7 @@ import { defineConfig } from 'vitest/config';
  * ein einziger Factory-Aufruf) — v8 misst dort 0 von 0 Statements, ein Gate wäre
  * also immer trivial grün. Ihre Verträge sichern stattdessen
  * `unit/sdkReexports.test.ts` (Export-Fläche) und `routes/health.test.ts` /
- * `routes/authExchange.test.ts` (Verhalten über supertest) ab. Sobald eine App
+ * `routes/authExchange.test.ts` (Verhalten über HTTP) ab. Sobald eine App
  * eigene Logik in eine dieser Dateien schreibt, gehört sie hier mit hinein.
  */
 const perFileThresholds = {

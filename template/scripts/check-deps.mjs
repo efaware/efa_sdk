@@ -45,11 +45,10 @@ const OWN_SCOPES = ['@efa-one/'];
 // die übrigen Regeln gelten für sie trotzdem. Beim Ändern des Templates mitziehen.
 const TEMPLATE_BASELINE = new Set([
   // backend
-  '@efa-one/sdk', 'cors', 'express', 'jsonwebtoken', 'multer', 'pg',
+  '@efa-one/sdk', 'cors', 'express', 'jsonwebtoken', 'pg',
   '@eslint/js', '@types/cors', '@types/express',
-  '@types/jsonwebtoken', '@types/multer', '@types/node', '@types/pg', '@types/supertest',
-  '@vitest/coverage-v8', 'eslint', 'supertest', 'ts-node', 'tsconfig-paths', 'typescript',
-  'typescript-eslint', 'vitest',
+  '@types/jsonwebtoken', '@types/node', '@types/pg',
+  '@vitest/coverage-v8', 'eslint', 'typescript', 'typescript-eslint', 'vitest',
   // frontend
   '@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-tooltip',
   'lucide-react', 'react', 'react-dom', 'react-router-dom', '@tailwindcss/postcss',

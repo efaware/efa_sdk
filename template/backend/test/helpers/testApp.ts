@@ -3,7 +3,7 @@ import { readCookies } from '../../src/middleware/cookies';
 
 /**
  * Baut eine minimale Express-App wie `src/index.ts` (JSON-Body + Cookie-Middleware)
- * und mountet einen Router darunter. Basis für alle supertest-basierten
+ * und mountet einen Router darunter. Basis für alle HTTP-basierten
  * API-Integrationstests.
  *
  * Plattform-Blueprint-Baustein (Quelle: Kernel/converge-chat, siehe TESTING.md).

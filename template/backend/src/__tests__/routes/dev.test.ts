@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
-import request from 'supertest';
+import request from '../../../test/helpers/testRequest';
 import jwt from 'jsonwebtoken';
 import { buildTestApp } from '../../../test/helpers/testApp';
 import { makeRsaKeypair } from '../../../test/factories';

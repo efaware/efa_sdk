@@ -6,7 +6,7 @@ ENV APP_VERSION=$APP_VERSION
 WORKDIR /app
 
 # Copy frontend deps first for layer caching
-COPY frontend/package*.json ./frontend/
+COPY frontend/package*.json frontend/.npmrc ./frontend/
 RUN cd frontend && npm ci
 
 # Copy frontend source (@efa-one/sdk kommt via npm ci aus node_modules)

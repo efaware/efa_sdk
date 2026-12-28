@@ -10,7 +10,7 @@ ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 
 WORKDIR /app
-COPY frontend/package*.json ./frontend/
+COPY frontend/package*.json frontend/.npmrc ./frontend/
 RUN cd frontend && npm ci
 COPY frontend/ ./frontend/
 # User guide for the kernel help dialog (APPINFO.md, APPINFO.<lang>.md). README.md keeps
@@ -23,7 +23,7 @@ RUN cd frontend && npx vite build
 FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS backend-build
 
 WORKDIR /app
-COPY backend/package*.json ./backend/
+COPY backend/package*.json backend/.npmrc ./backend/
 RUN cd backend && npm ci
 COPY backend/tsconfig.json ./backend/
 COPY backend/src/ ./backend/src/
@@ -60,11 +60,11 @@ RUN if getent passwd klogd >/dev/null; then deluser klogd; fi \
 
 # SQLite kommt aus Node selbst (`node:sqlite`): kein Native-Modul, also kein
 # Compiler und kein Nachladen von Prebuilds oder Node-Headern beim Bauen.
-COPY --from=backend-build /app/backend/package*.json ./
+COPY --from=backend-build /app/backend/package*.json /app/backend/.npmrc ./
 # npm nach dem Prod-Install entfernen (Runtime startet mit `node`): beseitigt
 # CVE-2026-59873 (node-tar im gebündelten npm des Base-Images) + Angriffsfläche.
 RUN npm ci --omit=dev \
- && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /root/.npm .npmrc
 
 # Kompiliertes Backend + gebautes Frontend (statisch ausgeliefert via SERVE_STATIC).
 COPY --from=backend-build  /app/backend/dist ./dist

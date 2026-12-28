@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import request from 'supertest';
+import request from '../../../test/helpers/testRequest';
 import { buildTestApp } from '../../../test/helpers/testApp';
 import openapiRouter from '../../routes/openapi';
 
