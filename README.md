@@ -557,6 +557,18 @@ Also in 2.5.0, all optional and without a kernel change:
 An app that switches to 8/12/16 px sets the three tokens and then checks its own classes: buttons and
 fields that use `rounded-md` belong on `rounded-sm`, menus and dialogs on `rounded-lg`.
 
+**2.6.0 — tables and tabs on the phone.** No API, kernel or backend change.
+
+- **`DataTable` up to 640 px:** the gear menu now also sorts and filters. Active filters are listed above the
+  rows as “Filter aktiv” with “Filter aufheben”, including those of hidden columns and those saved on the desktop.
+  A card shows label and value side by side and leaves out empty values (`–` counts as empty, also inside plain
+  elements). A cell rendered by your own component always counts as filled; return `null` or `–` from `cell` directly
+  if the row should disappear.
+- **`Tabs`, `SegmentedControl`:** arrow keys, Home and End with Alt, Ctrl, Cmd or Shift are left to the browser
+  (Alt/Cmd + arrow is “back”).
+- **`Tabs`:** the active label uses `--color-primary-text` and meets 4.5 : 1 in every built-in theme; the underline
+  keeps the primary colour. The fade at the right edge shows only while there are more tabs to the right.
+
 ## License
 
 [Apache-2.0](./LICENSE) — permissive with a patent grant, so customers and partners
