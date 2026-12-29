@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { useFormField } from './field.js';
-import { nextEnabledKey } from './roving.js';
+import { hasModifier, nextEnabledKey } from './roving.js';
 
 export interface SegmentedOption<V extends string = string> {
   value: V;
@@ -53,6 +53,7 @@ export function SegmentedControl<V extends string = string>({
   const tabbable = tabbableSegment(options, value);
 
   function onKeyDown(e: React.KeyboardEvent) {
+    if (hasModifier(e)) return;
     const next = nextSegment(options, value, e.key);
     if (next === null) return;
     e.preventDefault();

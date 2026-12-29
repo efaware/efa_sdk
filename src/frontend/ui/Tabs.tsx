@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { nextEnabledKey } from './roving.js';
+import { useOverflowRight } from './overflow.js';
+import { hasModifier, nextEnabledKey } from './roving.js';
 
 export interface TabItem<K extends string = string> {
   key: K;
@@ -54,7 +55,12 @@ export function Tabs<K extends string>({ items, value, onChange, ariaLabel, idPr
     refs.current[value]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [value]);
 
+  // Fade-Kante nur, solange rechts wirklich noch Reiter liegen.
+  const listRef = useRef<HTMLDivElement>(null);
+  const { more, measure } = useOverflowRight(listRef);
+
   function onKeyDown(e: React.KeyboardEvent) {
+    if (hasModifier(e)) return;
     const next = nextTabKey(items, value, e.key);
     if (next === null) return;
     e.preventDefault();
@@ -65,9 +71,11 @@ export function Tabs<K extends string>({ items, value, onChange, ariaLabel, idPr
   return (
     <div className={`relative border-b border-[var(--color-border)] ${className}`} data-efa-tabs={prefix}>
       <div
+        ref={listRef}
         role="tablist"
         aria-label={ariaLabel}
         onKeyDown={onKeyDown}
+        onScroll={measure}
         className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {items.map((t) => {
@@ -88,7 +96,7 @@ export function Tabs<K extends string>({ items, value, onChange, ariaLabel, idPr
               onClick={() => onChange(t.key)}
               className={`shrink-0 whitespace-nowrap flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 -mb-px transition-colors disabled:opacity-50 ${
                 active
-                  ? 'border-[var(--color-primary)] text-[var(--color-primary)] font-medium'
+                  ? 'border-[var(--color-primary)] signal-text-primary font-medium'
                   : 'border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
               }`}
             >
@@ -112,12 +120,14 @@ export function Tabs<K extends string>({ items, value, onChange, ariaLabel, idPr
           );
         })}
       </div>
-      {/* Fade-Kante: zeigt mobil, dass rechts noch Reiter liegen. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 sm:hidden"
-        style={{ background: 'linear-gradient(to right, transparent, var(--efa-tabs-fade, var(--color-background)))' }}
-      />
+      {more && (
+        <div
+          aria-hidden
+          data-efa-tabs-more
+          className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 sm:hidden"
+          style={{ background: 'linear-gradient(to right, transparent, var(--efa-tabs-fade, var(--color-background)))' }}
+        />
+      )}
     </div>
   );
 }
