@@ -17,6 +17,8 @@ export function useOverflowRight(ref: React.RefObject<HTMLElement | null>): { mo
     if (!el || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => setMore(hasOverflowRight(el)));
     observer.observe(el);
+    // Auch der Inhalt: Eine spät geladene Schrift macht ihn breiter, ohne neu zu rendern.
+    for (const child of el.children) observer.observe(child);
     return () => observer.disconnect();
   }, [ref]);
   return { more, measure };
