@@ -2,6 +2,12 @@
 
 All notable changes to this template will be documented here.
 
+## [1.31.3] - 2026-12-29
+
+### Changed
+
+- **`@efa-one/sdk` ^2.6.0** in Backend und Frontend (bisher ^2.5.0).
+
 ## [1.31.2] - 2026-12-28
 
 ### Changed
