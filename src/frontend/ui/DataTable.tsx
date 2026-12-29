@@ -1127,14 +1127,15 @@ export function DataTable<T, K extends string | number>({
                     // Die erste Spalte bleibt immer, sonst wäre eine leere Zeile eine leere Karte.
                     if (i > 0 && isEmptyCell(content)) return null;
                     return (
-                      <div key={col.id} className="flex items-baseline gap-3">
+                      <div key={col.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                         {col.label && (
                           <span className="shrink-0 break-words text-xs text-[var(--color-text-muted)]" style={{ width: '36%' }}>
                             {col.label}
                           </span>
                         )}
-                        {/* Abgeschnitten wird nur in der Tabelle, auf der Karte ist Platz für den ganzen Wert. */}
-                        <div className="flex-1 min-w-0 break-words text-sm [&_.truncate]:whitespace-normal">
+                        {/* Text bricht um, statt abgeschnitten zu werden. Was sich nicht umbrechen lässt
+                            (Knöpfe nebeneinander), rutscht unter die Beschriftung auf die volle Breite. */}
+                        <div className="flex-1 max-w-full text-sm [&_.truncate]:whitespace-normal" style={{ overflowWrap: 'anywhere' }}>
                           {content}
                         </div>
                       </div>
