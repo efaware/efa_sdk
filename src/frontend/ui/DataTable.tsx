@@ -38,8 +38,9 @@
  * **Mobil (≤640px, {@link useIsMobile}):** die Grid-Kopfzeile mit den
  * Popover-Triggern passt auf ~330px nicht und ist auf 40px breiten Zellen auch
  * nicht bedienbar. Stattdessen rendert die Tabelle eine kompakte Toolbar
- * („Alle" + Zahnrad) und jede Zeile als gestapelte Label/Wert-Karte. Sortieren
- * und Filtern laufen dort über das Zahnrad bzw. die seiteneigene Filter-Leiste.
+ * („Alle" + Zahnrad) und jede Zeile als Karte, Beschriftung und Wert nebeneinander.
+ * Leere Werte fehlen dort. Sortieren und Filtern liegen im Zahnrad (ab 2.6.0);
+ * wirksame Filter stehen darunter unter „Filter aktiv“ und lassen sich aufheben.
  * Der Desktop-Zweig bleibt unverändert; zusätzlich fängt ein
  * `overflow-x-auto`-Container schmale Fenster ab, damit ein zu breites Grid in
  * sich scrollt statt das ganze Dokument seitwärts zu kippen. Ist das Grid breiter
@@ -55,6 +56,7 @@ import * as DropdownMenu from './DropdownMenu.js';
 import { ChevronDown, ChevronUp, ChevronRight, Settings, EyeOff, Filter, RotateCcw, ArrowUp, ArrowDown, Layers, X, GripVertical, Download } from 'lucide-react';
 import { Button } from './Button.js';
 import { SearchInput } from './SearchInput.js';
+import { activeFilters, filterText, isEmptyCell } from './dataTableMobile.js';
 import { useViewPreferences, type ViewPreferencesAdapter } from '../viewPreferences.js';
 import { useIsMobile } from '../useIsMobile.js';
 import { formatDate, formatDateTime, formatFileStamp, type DateInput } from '../format.js';
@@ -806,6 +808,11 @@ export function DataTable<T, K extends string | number>({
     setPrefs({ ...prefs, filters });
   };
 
+  const activeFilterList = activeFilters(columns, prefs.filters);
+  const clearFilters = (): void => {
+    setPrefs({ ...prefs, filters: {} });
+  };
+
   // ── Export ───────────────────────────────────────────────────────────────
   // Die aktuelle Ansicht: gefilterte + sortierte Zeilen, sichtbare Spalten in
   // ihrer Reihenfolge. Bei Gruppierung in Gruppen-Reihenfolge, aber unabhängig
@@ -840,6 +847,7 @@ export function DataTable<T, K extends string | number>({
       removeGroupBy={removeGroupBy}
       moveGroupBy={moveGroupBy}
       clearGroupBy={clearGroupBy}
+      sortAndFilter={isMobile ? { setSort, clearSort, setFilter } : undefined}
     />
   );
 
@@ -1031,6 +1039,23 @@ export function DataTable<T, K extends string | number>({
           </div>
         )}
 
+        {/* Ohne Kopfzeile sähe man einem gespeicherten Filter sonst nicht an, dass er wirkt. */}
+        {isMobile && activeFilterList.length > 0 && (
+          <div
+            className="flex items-start gap-3 px-3 py-2 text-xs border-b border-[var(--color-border)]"
+            style={{ background: 'var(--color-surface-raised)' }}
+            data-efa-active-filters
+          >
+            <Filter className="w-3.5 h-3.5 mt-0.5 shrink-0 signal-text-primary" aria-hidden="true" />
+            <span className="flex-1 min-w-0 break-words" role="status">
+              Filter aktiv: {activeFilterList.map((f) => `${f.label}: ${f.text}`).join(' · ')}
+            </span>
+            <button type="button" className="shrink-0 -my-2 py-2 underline" onClick={clearFilters}>
+              Filter aufheben
+            </button>
+          </div>
+        )}
+
         {/* Rows (ggf. gruppiert) */}
         {sortedFilteredRows.length === 0 ? (
           <div className="px-3 py-8 text-center text-sm text-[var(--color-text-muted)]">
@@ -1097,16 +1122,24 @@ export function DataTable<T, K extends string | number>({
                       <span className="text-xs text-[var(--color-text-muted)]">Auswählen</span>
                     </label>
                   )}
-                  {visibleColumns.map((col) => (
-                    <div key={col.id} className="flex flex-col gap-0.5">
-                      <span className="text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
-                        {col.label}
-                      </span>
-                      <div className="min-w-0 break-words text-sm">
-                        {col.cell ? col.cell(row) : formatCellValue(col, row)}
+                  {visibleColumns.map((col, i) => {
+                    const content = col.cell ? col.cell(row) : formatCellValue(col, row);
+                    // Die erste Spalte bleibt immer, sonst wäre eine leere Zeile eine leere Karte.
+                    if (i > 0 && isEmptyCell(content)) return null;
+                    return (
+                      <div key={col.id} className="flex items-baseline gap-3">
+                        {col.label && (
+                          <span className="shrink-0 break-words text-xs text-[var(--color-text-muted)]" style={{ width: '36%' }}>
+                            {col.label}
+                          </span>
+                        )}
+                        {/* Abgeschnitten wird nur in der Tabelle, auf der Karte ist Platz für den ganzen Wert. */}
+                        <div className="flex-1 min-w-0 break-words text-sm [&_.truncate]:whitespace-normal">
+                          {content}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               );
             }
@@ -1530,11 +1563,78 @@ function FilterEditor<T>({
   return null;
 }
 
+// ─── Sortieren und Filtern im Zahnrad (Handy) ────────────────────────────────
+
+interface SortAndFilterActions {
+  setSort: (id: string, direction: 'asc' | 'desc') => void;
+  clearSort: () => void;
+  setFilter: (id: string, value: FilterValue | undefined) => void;
+}
+
+function SortAndFilterSection<T>({ columns, prefs, setSort, clearSort, setFilter }: SortAndFilterActions & {
+  columns: ColumnDef<T>[];
+  prefs: ViewPrefs;
+}): React.ReactElement {
+  const sortable = columns.filter((c) => c.sortable !== false && c.label);
+  const filterable = columns.filter((c) => c.filter);
+  const direction = prefs.sort?.direction ?? 'asc';
+  return (
+    <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key !== 'Escape') e.stopPropagation(); }}>
+      {sortable.length > 0 && (
+        <>
+          <div className="text-xs font-semibold mb-2 text-[var(--color-text-muted)] uppercase">Sortieren nach</div>
+          <div className="flex items-center gap-2 px-1 mb-2">
+            <select
+              aria-label="Sortieren nach"
+              value={prefs.sort?.columnId ?? ''}
+              onChange={(e) => (e.target.value ? setSort(e.target.value, direction) : clearSort())}
+              className="flex-1 min-w-0 px-1 py-2 text-xs border border-[var(--color-border)] bg-[var(--color-surface)]"
+              style={{ borderRadius: SMALL_CONTROL_RADIUS }}
+            >
+              <option value="">– keine –</option>
+              {sortable.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+            <Button
+              variant="ghost"
+              title="Reihenfolge umkehren"
+              disabled={!prefs.sort}
+              onClick={() => prefs.sort && setSort(prefs.sort.columnId, direction === 'asc' ? 'desc' : 'asc')}
+            >
+              {direction === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+              {direction === 'asc' ? 'A→Z' : 'Z→A'}
+            </Button>
+          </div>
+        </>
+      )}
+      {filterable.length > 0 && (
+        <>
+          <div className="text-xs font-semibold mb-1 text-[var(--color-text-muted)] uppercase">Filtern</div>
+          <div className="mb-2">
+            {filterable.map((c) => {
+              const active = filterText(c, prefs.filters[c.id]);
+              return (
+                <details key={c.id}>
+                  <summary className="px-1 py-2 text-xs cursor-pointer">
+                    {c.label}
+                    {active !== null && <span className="signal-text-primary"> · {active}</span>}
+                  </summary>
+                  <FilterEditor column={c} value={prefs.filters[c.id]} onChange={(v) => setFilter(c.id, v)} />
+                </details>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {(sortable.length > 0 || filterable.length > 0) && <div className="border-t border-[var(--color-border)] mb-2" />}
+    </div>
+  );
+}
+
 // ─── Spalten-Inventar (Zahnrad) ──────────────────────────────────────────────
 
 function ColumnInventoryButton<T>({
   columns, prefs, setColumnVisible, moveColumn, reset,
-  groupBy, addGroupBy, removeGroupBy, moveGroupBy, clearGroupBy, exportInfo,
+  groupBy, addGroupBy, removeGroupBy, moveGroupBy, clearGroupBy, exportInfo, sortAndFilter,
 }: {
   columns: ColumnDef<T>[];
   prefs: ViewPrefs;
@@ -1548,6 +1648,8 @@ function ColumnInventoryButton<T>({
   clearGroupBy: () => void;
   /** Fehlt bei `exportable={false}` — dann keine Export-Sektion. */
   exportInfo?: { rowCount: number; hasColumns: boolean; run: (format: 'csv' | 'xlsx') => void };
+  /** Nur auf dem Handy: Dort fehlt die Kopfzeile mit den Spaltenmenüs. */
+  sortAndFilter?: SortAndFilterActions;
 }): React.ReactElement {
   const groupableCandidates = columns.filter((c) => !groupBy.includes(c.id));
   const [open, setOpen] = useState(false);
@@ -1569,6 +1671,7 @@ function ColumnInventoryButton<T>({
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Content collisionPadding={8} className={`min-w-[260px] p-2 ${MENU_FIT_CLASS}`}>
+        {sortAndFilter && <SortAndFilterSection columns={orderedColumns} prefs={prefs} {...sortAndFilter} />}
         {/* Gruppieren-Sektion: aktive Ebenen mit Reihenfolge + Hinzufügen-Dropdown. */}
         <div className="text-xs font-semibold mb-2 text-[var(--color-text-muted)] uppercase">Gruppieren nach</div>
         {groupBy.length === 0 ? (
