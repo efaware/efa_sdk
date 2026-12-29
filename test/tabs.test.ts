@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { hasOverflowRight } from '../src/frontend/ui/overflow';
+import { hasModifier } from '../src/frontend/ui/roving';
+import { SegmentedControl } from '../src/frontend/ui/SegmentedControl';
 import { Tabs, TabPanel, nextTabKey, tabIdPrefix, tabId, tabPanelId, type TabItem } from '../src/frontend/ui/Tabs';
 
 /** Reiterleiste für Detailseiten: ARIA-Verknüpfung, Tastatur, Badges, Test-Markierungen. */
@@ -102,3 +105,62 @@ describe('TabPanel', () => {
 });
 
 void vi;
+
+describe('Tasten und Randverlauf (2.6.0)', () => {
+  const none = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+  it('mit Zusatztaste gehört der Druck dem Browser', () => {
+    expect(hasModifier(none)).toBe(false);
+    for (const k of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) expect(hasModifier({ ...none, [k]: true })).toBe(true);
+  });
+
+  it('Verlauf nur, solange rechts Inhalt übersteht', () => {
+    expect(hasOverflowRight({ scrollWidth: 500, clientWidth: 300, scrollLeft: 0 })).toBe(true);
+    expect(hasOverflowRight({ scrollWidth: 500, clientWidth: 300, scrollLeft: 199.4 })).toBe(false);
+    expect(hasOverflowRight({ scrollWidth: 300, clientWidth: 300, scrollLeft: 0 })).toBe(false);
+    expect(render()).not.toContain('data-efa-tabs-more');
+  });
+
+  it('aktiver Reiter in der Textfarbe, Unterstrich in der Primärfarbe', () => {
+    const html = render('sources');
+    expect(html).toMatch(/border-\[var\(--color-primary\)\] signal-text-primary[^>]*data-efa-tab="sources"|data-efa-tab="sources"[^>]*border-\[var\(--color-primary\)\] signal-text-primary/);
+    expect(html).not.toContain('text-[var(--color-primary)]');
+  });
+});
+
+describe('Tastatur in Tabs und SegmentedControl', () => {
+  type Handler = (e: unknown) => void;
+  /** Führt die Komponente im Server-Rendering aus und gibt den `onKeyDown` ihrer Leiste zurück. */
+  function keyHandler(render: () => unknown): Handler {
+    let tree: unknown;
+    renderToStaticMarkup(createElement(() => { tree = render(); return null; }));
+    const find = (node: unknown): Handler | null => {
+      if (Array.isArray(node)) return node.map(find).find(Boolean) ?? null;
+      const props = (node as { props?: { onKeyDown?: Handler; children?: unknown } } | null)?.props;
+      return props ? props.onKeyDown ?? find(props.children) : null;
+    };
+    return find(tree)!;
+  }
+  const press = (handler: Handler, key: string, mod: Record<string, boolean> = {}) => {
+    const preventDefault = vi.fn();
+    handler({ key, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault, ...mod });
+    return preventDefault;
+  };
+
+  const variants: Array<[string, (onChange: (k: string) => void) => unknown]> = [
+    ['Tabs', (onChange) => Tabs({ items: ITEMS, value: 'docs', onChange, ariaLabel: 'Silo' } as never)],
+    ['SegmentedControl', (onChange) => (SegmentedControl as unknown as (p: unknown) => unknown)({
+      options: [{ value: 'docs', label: 'A' }, { value: 'sources', label: 'B' }], value: 'docs', onValueChange: onChange, 'aria-label': 'X',
+    })],
+  ];
+  it.each(variants)('%s: Pfeil wechselt, mit Zusatztaste passiert nichts', (_name, make) => {
+    const onChange = vi.fn();
+    const handler = keyHandler(() => make(onChange));
+    for (const mod of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+      expect(press(handler, 'ArrowRight', { [mod]: true })).not.toHaveBeenCalled();
+    }
+    expect(onChange).not.toHaveBeenCalled();
+    expect(press(handler, 'a')).not.toHaveBeenCalled();
+    expect(press(handler, 'ArrowRight')).toHaveBeenCalledOnce();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('sources');
+  });
+});

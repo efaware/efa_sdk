@@ -29,6 +29,11 @@ export function nextEnabledKey<K>(
   return enabled[(start + step + enabled.length) % enabled.length].key;
 }
 
+/** Mit Zusatztaste gehört der Druck dem Browser: Alt/Cmd + Pfeil ist Zurück, Strg + Pos1 der Seitenanfang (ab 2.6.0). */
+export function hasModifier(e: Pick<React.KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>): boolean {
+  return e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
+}
+
 /** Weitergereichten `ref` (Funktion oder Objekt) setzen. */
 export function assignRef<T>(ref: React.ForwardedRef<T> | undefined, value: T | null): void {
   if (typeof ref === 'function') ref(value);
