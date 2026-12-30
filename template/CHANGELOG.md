@@ -2,6 +2,12 @@
 
 All notable changes to this template will be documented here.
 
+## [1.31.4] - 2026-12-30
+
+### Changed
+
+- **`security.yml` läuft unter Node 26** (bisher 24) und entspricht wieder dem zentralen Stand aus `ci/templates/shared/`. Bestehende Apps bekommen die Datei über `ci/sync-ci.sh --apply`.
+
 ## [1.31.3] - 2026-12-29
 
 ### Changed

@@ -97,7 +97,7 @@ jobs:
           files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
           # Workflow selbst mit aufnehmen: eine Änderung an diesem Gate muss sich
           # im PR einmal voll beweisen.
-          if grep -qE '(^|/)(package(-lock)?\.json|npm-shrinkwrap\.json|Dockerfile[^/]*|\.dockerignore)$|^\.github/workflows/security\.yml$|^\.github/license-exceptions\.txt$|^scripts/check-(deps|licenses)\.mjs$|(^|/)\.npmrc$' <<<"$files"; then
+          if grep -qE '(^|/)(package(-lock)?\.json|npm-shrinkwrap\.json|requirements[^/]*\.txt|Dockerfile[^/]*|\.dockerignore)$|^\.github/workflows/security\.yml$|^\.github/license-exceptions\.txt$|^scripts/check-(deps|licenses)\.mjs$|(^|/)\.npmrc$' <<<"$files"; then
             echo "deps=true" >> "$GITHUB_OUTPUT"
           else
             echo "deps=false" >> "$GITHUB_OUTPUT"
@@ -121,7 +121,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ !cancelled() && steps.classify.outputs.deps == 'true' }}
         with:
-          node-version: 24
+          node-version: 26
 
       # ── Abhängigkeits-Regeln: Begründung, Alter, Wartung, Nutzung, Obergrenze ────
       # `scripts/check-deps.mjs` verteilt ci/sync-ci.sh, die Regeln stehen im Kopf des
