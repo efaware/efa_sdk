@@ -60,7 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
       # Hard-Fail bei HIGH + CRITICAL, aber nur für den Laufzeit-Anteil (--omit=dev), wie im
       # CI-Standard der Apps (Meta-Repo ci/templates/shared/security.yml). Entwicklungswerkzeuge
       # prüft weiter blockierend `trivy fs` (TRIVY_INCLUDE_DEV_DEPS oben). Anlass 18.11.2026:
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
       # Allowlist, keine Blacklist: Eine neue Lizenz muss hier bewusst eingetragen werden.
       # Liste identisch zu template/.github/workflows/security.yml (kanonische Fassung aus
       # efa_meta), sie gilt plattformweit. Das Skript liest das Feld `license` aus dem
@@ -110,7 +110,7 @@ jobs:
           fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
       - name: check-deps
         env:
           GITHUB_TOKEN: ${{ github.token }}
