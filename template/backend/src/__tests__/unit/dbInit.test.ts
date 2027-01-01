@@ -55,7 +55,7 @@ describe('initDb – Schema-Auswahl pro Treiber', () => {
     expect(applySchemaMock).toHaveBeenCalledOnce();
     expect(sql).toContain('CREATE TABLE IF NOT EXISTS app_users');
     expect(sql).toContain('randomblob');
-    expect(sql).toContain('CURRENT_TIMESTAMP');
+    expect(sql).toContain('strftime(');
     expect(sql).not.toContain('UUID PRIMARY KEY DEFAULT gen_random_uuid()');
   });
 

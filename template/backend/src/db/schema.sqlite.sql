@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS app_users (
   converge_id   TEXT UNIQUE NOT NULL,   -- sub from Converge JWT
   email         TEXT,
   name          TEXT,
-  created_at    TEXT DEFAULT CURRENT_TIMESTAMP,
+  created_at    TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')), -- ISO mit Z, nie CURRENT_TIMESTAMP
   last_seen_at  TEXT
 );
 
@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS view_preferences (
   list_id     TEXT NOT NULL,
   prefs       TEXT NOT NULL,
   tenant      TEXT NOT NULL DEFAULT 'default',
-  updated_at  TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at  TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   PRIMARY KEY (user_id, list_id)
 );
 
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS example_items (
               ),
   owner_id    TEXT REFERENCES app_users(id) ON DELETE SET NULL,
   title       TEXT NOT NULL,
-  created_at  TEXT DEFAULT CURRENT_TIMESTAMP
+  created_at  TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 -- ─── App-specific tables (add below) ─────────────────────────────────────────

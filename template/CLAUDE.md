@@ -1,6 +1,6 @@
 # efa-one App Template
 
-efa-app-template-version: 1.31.4
+efa-app-template-version: 1.31.5
 
 ## What this is
 
@@ -465,7 +465,7 @@ Nimm **Standard-Stack + PostgreSQL**, wenn **eines** zutrifft:
 - `docker-compose.single.yml` als `docker-compose.yml` verwenden, die 3-Container-Variante entfernen.
 - Falls der mitgelieferte Build-Workflow genutzt wird: `.github/workflows/docker-image.single.yml`
   → `docker-image.yml` umbenennen, die alte löschen (sonst doppelter Build beim Tag-Push).
-- `schema.sqlite.sql` pflegen (SQLite-Dialekt: TEXT-IDs, `CURRENT_TIMESTAMP`); `schema.sql`
+- `schema.sqlite.sql` pflegen (SQLite-Dialekt: TEXT-IDs, Zeitstempel als ISO mit `Z`, nie `CURRENT_TIMESTAMP`); `schema.sql`
   kann entfernt werden. Strukturierte Werte selbst als TEXT serialisieren (kein JSONB).
 
 ## How auth works

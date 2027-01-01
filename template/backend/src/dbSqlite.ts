@@ -13,6 +13,7 @@ import crypto from 'crypto';
  * Was übersetzt wird, damit das Standard-Schema (PostgreSQL-SQL) läuft:
  *  - Positions-Platzhalter `$1, $2, …`  →  `?` (in Reihenfolge des Auftretens)
  *  - `NOW()`             → registrierte SQL-Funktion (ISO-Timestamp)
+ *  - `CURRENT_TIMESTAMP`, `datetime('now')` → ISO-Zeit mit `Z` (siehe `isoTimestamps`)
  *  - `gen_random_uuid()` → registrierte SQL-Funktion (UUID v4)
  *  - `ON CONFLICT … DO UPDATE … EXCLUDED.col … RETURNING …` läuft nativ
  *    (SQLite ≥ 3.35, in Node enthalten).
@@ -40,6 +41,19 @@ export interface SqlitePool {
   exec(sql: string): void;
   end(): Promise<void>;
   on(event: string, listener: (...args: unknown[]) => void): void;
+}
+
+/**
+ * SQLite liefert für `CURRENT_TIMESTAMP` und `datetime('now')` UTC ohne Kennzeichen
+ * (`2026-12-31 10:46:00`). Der Browser liest das als Ortszeit und zeigt eine bzw. zwei Stunden
+ * zu wenig an. Deshalb überall ISO mit `Z`, wie bei `NOW()`. In Klammern, damit es auch als
+ * Spalten-`DEFAULT` gilt. Rechnet eine Anweisung noch mit weiteren `datetime(…)`-Aufrufen, bleibt sie,
+ * wie sie ist: `datetime(due_at) > datetime('now')` vergleicht Text und braucht auf beiden Seiten
+ * dasselbe Format.
+ */
+export function isoTimestamps(sql: string): string {
+  if (/\bdatetime\((?!\s*'now'\s*\))/i.test(sql)) return sql;
+  return sql.replace(/\bCURRENT_TIMESTAMP\b|\bdatetime\(\s*'now'\s*\)/gi, "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))");
 }
 
 /** `$1, $2, …` → `?` und Parameter in Auftrittsreihenfolge umsortieren. */
@@ -78,7 +92,7 @@ export function createSqlitePool(): SqlitePool {
 
   return {
     async query<R = unknown>(text: string, params: unknown[] = []): Promise<QueryResult<R>> {
-      const { sql, values } = translatePlaceholders(text, params);
+      const { sql, values } = translatePlaceholders(isoTimestamps(text), params);
       const bound = values.map(coerce);
       const stmt = db.prepare(sql);
       // Liefert die Anweisung Spalten (SELECT, … RETURNING), werden Zeilen gelesen.
@@ -91,7 +105,7 @@ export function createSqlitePool(): SqlitePool {
       return { rows: [], rowCount: Number(info.changes) };
     },
     exec(sql: string): void {
-      db.exec(sql);
+      db.exec(isoTimestamps(sql));
     },
     async end(): Promise<void> {
       db.close();
