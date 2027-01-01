@@ -3,7 +3,7 @@ import fs from 'fs';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createSqlitePool, type SqlitePool } from '../../dbSqlite';
+import { createSqlitePool, isoTimestamps, type SqlitePool } from '../../dbSqlite';
 import { startTestDb, type TestDb } from '../../../test/helpers/sqliteDb';
 import { makeAppUser, nextUuid } from '../../../test/factories';
 
@@ -384,5 +384,24 @@ describe('createSqlitePool – Initialisierung über SQLITE_PATH', () => {
 
     // Assert
     expect(result.rowCount).toBe(1);
+  });
+});
+
+describe('isoTimestamps – Zeitstempel tragen ihre Zeitzone', () => {
+  const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+
+  it('liefert für Spalten-Vorgabe, CURRENT_TIMESTAMP und datetime(\'now\') ISO mit Z', async () => {
+    db.pool.exec('CREATE TABLE IF NOT EXISTS t_zeit (id INTEGER PRIMARY KEY, a TEXT DEFAULT CURRENT_TIMESTAMP, b TEXT)');
+    const { rows } = await db.pool.query<{ a: string; b: string }>(
+      `INSERT INTO t_zeit (b) VALUES (datetime('now')) RETURNING a, b`,
+    );
+    expect(rows[0].a).toMatch(ISO);
+    expect(rows[0].b).toMatch(ISO);
+    expect(Math.abs(Date.parse(rows[0].a) - Date.now())).toBeLessThan(5000);
+  });
+
+  it('lässt Vergleiche mit weiteren datetime()-Aufrufen unverändert', () => {
+    const sql = `SELECT 1 WHERE datetime(due_at) > datetime('now')`;
+    expect(isoTimestamps(sql)).toBe(sql);
   });
 });
