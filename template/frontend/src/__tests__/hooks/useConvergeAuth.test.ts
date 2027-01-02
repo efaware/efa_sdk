@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
-import { ownApiBase, useConvergeAuth } from '../../hooks/useConvergeAuth';
+import { AUTH_TIMEOUT_ERROR, ownApiBase, useConvergeAuth } from '../../hooks/useConvergeAuth';
 import { DEV_THEME } from '../../types';
 import type { ConvergeTheme } from '../../types';
 
@@ -68,11 +68,14 @@ describe('useConvergeAuth (embedded mode)', () => {
     // window.self !== window.top means embedded
     Object.defineProperty(window, 'self', { value: { name: 'iframe' }, writable: true, configurable: true });
     Object.defineProperty(window, 'top', { value: { name: 'parent' }, writable: true, configurable: true });
+    // Das SDK erkennt den Rahmen an window.parent und schickt dorthin seine Anfrage.
+    Object.defineProperty(window, 'parent', { value: { postMessage: vi.fn() }, writable: true, configurable: true });
   });
 
   afterEach(() => {
     Object.defineProperty(window, 'self', { value: window, writable: true, configurable: true });
     Object.defineProperty(window, 'top', { value: window, writable: true, configurable: true });
+    Object.defineProperty(window, 'parent', { value: window, writable: true, configurable: true });
   });
 
   it('starts with isReady=false and waits for postMessage', () => {
@@ -81,6 +84,40 @@ describe('useConvergeAuth (embedded mode)', () => {
     expect(result.current.isReady).toBe(false);
     expect(result.current.user).toBeNull();
     expect(result.current.error).toBeNull();
+  });
+
+  it('asks the kernel for the token once it listens (a push before the mount is lost)', async () => {
+    mockExchangeAndPermissions();
+    // Der Kernel antwortet nur auf die Anfrage, wie nach einem Nachladen des Rahmens.
+    const post = vi.spyOn(window.parent, 'postMessage').mockImplementation(((message: { type?: string }) => {
+      if (message.type !== 'CONVERGE_AUTH_REQUEST') return;
+      queueMicrotask(() => act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            source: window.parent,
+            origin: window.location.origin,
+            data: { type: 'CONVERGE_AUTH', token: 'test-jwt', theme: mockTheme, serviceKey: 'myapp' },
+          }),
+        );
+      }));
+    }) as typeof window.postMessage);
+
+    const { result } = renderHook(() => useConvergeAuth());
+
+    await waitFor(() => expect(result.current.user?.permissions).toEqual(mockPermissions));
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a message instead of loading forever when no token arrives', () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useConvergeAuth());
+      act(() => { vi.advanceTimersByTime(20_000); });
+      expect(result.current).toMatchObject({ user: null, isReady: true, error: AUTH_TIMEOUT_ERROR });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('exchanges token on CONVERGE_AUTH message', async () => {

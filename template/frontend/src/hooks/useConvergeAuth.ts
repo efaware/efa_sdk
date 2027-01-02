@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { AppUser, ConvergeTheme, DEV_THEME } from '../types';
 import { setApiBase } from '../convergeApi';
-import { isFromPlatformParent } from '@efa-one/sdk/frontend/ipc';
+import { subscribeConvergeAuth } from '@efa-one/sdk/frontend/ipc';
 
 /** Service-Key-Kontrakt (siehe CLAUDE.md „Naming-Konventionen"). */
 const SERVICE_KEY_RE = /^[a-z][a-z0-9_]{1,63}$/;
@@ -89,11 +89,15 @@ export async function fetchUserPermissions(apiBase: string = ''): Promise<string
   return data.keys ?? [];
 }
 
+/** Kam vom Kernel gar kein Token (SDK-Timeout): statt eines endlosen Ladekreises. */
+export const AUTH_TIMEOUT_ERROR = 'Keine Anmeldung von der Plattform erhalten. Bitte die Seite neu laden.';
+
 /**
  * useConvergeAuth – the main auth hook for Converge-integrated apps.
  *
  * Embedded in Converge:
- *   Listens for CONVERGE_AUTH postMessage → exchanges JWT → sets cookie.
+ *   Asks the kernel for the token (CONVERGE_AUTH_REQUEST) once listening and accepts
+ *   its CONVERGE_AUTH push → exchanges JWT → sets cookie.
  *   The exchange goes to the gateway path the app itself runs under
  *   (/apps/{serviceKey}/api/auth/exchange). `serviceKey` from the message only
  *   counts when there is no gateway path in the URL.
@@ -114,44 +118,38 @@ export function useConvergeAuth(): ConvergeAuthState {
 
   useEffect(() => {
     const isEmbedded = window.self !== window.top;
-    let exchanged = false;
 
-    async function handleToken(token: string, theme: ConvergeTheme | null, apiBase: string): Promise<void> {
+    async function handleToken(token: string, theme: ConvergeTheme | null, apiBase: string): Promise<boolean> {
       try {
         const user = await exchangeToken(token, apiBase);
         const resolvedTheme = theme ?? DEV_THEME;
         applyThemeColors(resolvedTheme);
         setState({ user, theme: resolvedTheme, isReady: true, error: null });
+        return true;
       } catch (err) {
         setState({ user: null, theme: null, isReady: true, error: String(err) });
+        return false;
       }
     }
 
     if (isEmbedded) {
-      // Receive JWT from Converge via postMessage.
-      // Origin-Guard zuerst: nur der einbettende Kernel-Frame darf CONVERGE_AUTH
-      // liefern. Ohne das könnte ein Sibling-iframe oder window.opener ein
-      // CONVERGE_AUTH mit fremdem (eigenem, gültigem) Token einschleusen und die
-      // App-Session auf einen fremden User fixieren (Session-Fixation).
-      const handler = (event: MessageEvent): void => {
-        if (!isFromPlatformParent(event)) return;
-        if (event.data?.type !== 'CONVERGE_AUTH') return;
-        if (exchanged) return; // Duplikate ignorieren (Kernel sendet 3x als Retry)
-        const { token, theme, serviceKey } = event.data as {
-          token: string;
-          theme?: ConvergeTheme;
-          serviceKey?: string;
-        };
-        // serviceKey geht in einen fetch-Pfad → Format erzwingen (Defense-in-Depth).
-        if (serviceKey !== undefined && !SERVICE_KEY_RE.test(serviceKey)) return;
-        exchanged = true;
-        // Der eigene Pfad gewinnt; der serviceKey aus der Nachricht zählt nur ohne Gateway davor.
-        const apiBase = ownApiBase(window.location.pathname) ?? (serviceKey ? `/apps/${serviceKey}` : '');
-        setApiBase(apiBase);
-        handleToken(token, theme ?? null, apiBase);
-      };
-      window.addEventListener('message', handler);
-      return () => window.removeEventListener('message', handler);
+      // Die App fragt das Token selbst an, sobald ihr Listener steht. Der Push des Kernels allein
+      // reicht nicht: lädt er den Rahmen nach (z. B. nach der Sperrseite), kommt er, bevor React läuft.
+      // Das SDK prüft die Herkunft (nur der einbettende Kernel-Frame, sonst Session-Fixation),
+      // ignoriert Duplikate und lässt nach einem gescheiterten Tausch die nächste Nachricht zu.
+      return subscribeConvergeAuth<ConvergeTheme>({
+        onAuth: async ({ token, theme, serviceKey }) => {
+          // serviceKey geht in einen fetch-Pfad → Format erzwingen (Defense-in-Depth).
+          if (serviceKey !== undefined && !SERVICE_KEY_RE.test(serviceKey)) return false;
+          // Der eigene Pfad gewinnt; der serviceKey aus der Nachricht zählt nur ohne Gateway davor.
+          const apiBase = ownApiBase(window.location.pathname) ?? (serviceKey ? `/apps/${serviceKey}` : '');
+          setApiBase(apiBase);
+          return handleToken(token, theme ?? null, apiBase);
+        },
+        onTimeout: () => {
+          setState((prev) => (prev.isReady ? prev : { user: null, theme: null, isReady: true, error: AUTH_TIMEOUT_ERROR }));
+        },
+      });
     } else {
       // Standalone aufgerufen. Sind wir unter dem Kernel-Gateway (/apps/<sk>/…),
       // ist das die rohe iframe-URL, die jemand direkt geöffnet hat (Rechtsklick
@@ -173,7 +171,7 @@ export function useConvergeAuth(): ConvergeAuthState {
             return;
           }
           const data = await r.json() as { token: string };
-          return handleToken(data.token, null, '');
+          await handleToken(data.token, null, '');
         })
         .catch((err) => {
           setState({ user: null, theme: null, isReady: true, error: String(err) });

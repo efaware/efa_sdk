@@ -471,7 +471,7 @@ Nimm **Standard-Stack + PostgreSQL**, wenn **eines** zutrifft:
 ## How auth works
 
 ```
-efa-one iframe → postMessage CONVERGE_AUTH { token }
+App → postMessage CONVERGE_AUTH_REQUEST (sobald sie zuhört) → efa-one → CONVERGE_AUTH { token }
   → useConvergeAuth hook → POST /api/auth/exchange
   → httpOnly app_session cookie set
   → all requests use credentials: 'include'
@@ -513,7 +513,7 @@ App-Zugriff bis zu 8 h bestehen („Lifetime-Drift", efa-Task #137). Jetzt:
 > ausrollen, dann Apps mit SDK 1.17.
 
 **Im Frontend** wird ein 401 nicht automatisch neu getauscht: `apiFetch` wirft den
-Fehlertext, und `useConvergeAuth` tauscht pro Seitenlade-Vorgang nur einmal
+Fehlertext, und `useConvergeAuth` tauscht pro Seitenlade-Vorgang nur einmal erfolgreich
 (Duplikate von `CONVERGE_AUTH` werden ignoriert). Eine neue Sitzung entsteht beim
 nächsten Laden des iframes — der Kernel schickt dann `CONVERGE_AUTH` erneut. Nach
 einem App-Update mit SDK 1.17 sehen offene Kacheln deshalb einmalig 401, bis sie
