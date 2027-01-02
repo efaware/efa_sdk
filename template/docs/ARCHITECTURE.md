@@ -26,7 +26,7 @@ App Database (PostgreSQL)
 ### In Production (embedded in efa-one)
 
 1. efa-one renders an iframe pointing to the app's frontend URL
-2. After iframe loads, efa-one sends `CONVERGE_AUTH` via postMessage:
+2. As soon as the app listens, `useConvergeAuth` asks for the token (`CONVERGE_AUTH_REQUEST`, via `subscribeConvergeAuth` from the SDK). efa-one answers with `CONVERGE_AUTH` via postMessage; it also pushes the message after the iframe loads, but that push can arrive before React runs:
    ```js
    { type: 'CONVERGE_AUTH', token: '<converge_jwt>', theme: { id, mode, colors } }
    ```

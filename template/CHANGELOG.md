@@ -2,6 +2,12 @@
 
 All notable changes to this template will be documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- **Apps bleiben nicht mehr im Ladekreis hängen, wenn der Kernel ihren Rahmen nachlädt** (z. B. nach der Sperrseite). `useConvergeAuth` fragt das Token über `subscribeConvergeAuth` aus dem SDK selbst an, statt nur auf den Push des Kernels zu warten, der vor dem Start von React ankommt. Kommt gar kein Token, erscheint nach 15 Sekunden eine Meldung. Bestehende Apps übernehmen `frontend/src/hooks/useConvergeAuth.ts` (ab `@efa-one/sdk` 1.18).
+
 ## [1.31.4] - 2026-12-30
 
 ### Changed
